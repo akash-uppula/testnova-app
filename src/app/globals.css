@@ -1,26 +1,87 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-page: #f3f5f1;
+  --color-surface: #ffffff;
+  --color-ink: #17211b;
+  --color-muted: #536058;
+  --color-line: #d5dcd3;
+  --color-control: #7d8a81;
+  --color-brand: #0f5140;
+  --color-brand-deep: #0a3a2e;
+  --color-tint: #e3eee7;
+  --color-due: #7a4a00;
+  --color-due-tint: #fbeecb;
+  --color-danger: #a02a1d;
+  --color-danger-tint: #fbe9e6;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-geist-sans), "Noto Sans Telugu", "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  body {
+    @apply bg-page font-sans text-ink;
+  }
+  h1 {
+    @apply text-2xl font-semibold tracking-tight text-balance sm:text-3xl;
+  }
+  h2 {
+    @apply text-lg font-semibold;
+  }
+  button,
+  summary,
+  select,
+  [type="radio"],
+  [type="checkbox"] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+  .on-brand :focus-visible {
+    outline-color: #fff;
+  }
+  [type="radio"],
+  [type="checkbox"] {
+    accent-color: var(--color-brand);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center rounded-lg border border-control bg-surface px-4 py-2 text-center font-medium text-ink hover:bg-tint disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply border-brand bg-brand text-white hover:bg-brand-deep;
+  }
+  .btn-invert {
+    @apply border-white bg-white text-brand-deep hover:bg-tint;
+  }
+  .btn-ghost-invert {
+    @apply border-white/60 bg-transparent text-white hover:bg-white/10;
+  }
+  .link {
+    @apply font-medium text-brand underline underline-offset-4 hover:text-brand-deep;
+  }
+  .card {
+    @apply rounded-xl border border-line bg-surface p-5;
+  }
+  .field {
+    @apply min-h-11 w-full rounded-lg border border-control bg-surface px-3 py-2 text-ink;
+  }
+  .label {
+    @apply mb-1.5 block font-medium;
+  }
+  .tag {
+    @apply inline-block rounded bg-tint px-2 py-0.5 text-sm text-brand-deep;
+  }
+  .tag-due {
+    @apply bg-due-tint text-due;
+  }
+  .choice {
+    @apply flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-control bg-surface px-4 py-2.5 has-checked:border-brand has-checked:bg-tint;
+  }
 }
