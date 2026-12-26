@@ -61,7 +61,15 @@ export function TodayView() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1>Today</h1>
-          <p className="mt-1 text-muted">{data.exam.name}</p>
+          <p className="mt-1 text-muted">
+            {data.exam.name} · {data.planned_minutes} of {data.daily_goal_minutes} min planned for today
+          </p>
+          <div className="mt-2 h-2 w-56 overflow-hidden rounded-full bg-line" aria-hidden>
+            <div
+              className="h-full rounded-full bg-brand"
+              style={{ width: `${Math.min(100, Math.round((data.planned_minutes / Math.max(1, data.daily_goal_minutes)) * 100))}%` }}
+            />
+          </div>
         </div>
         {data.items.length > 0 && (
           <fieldset>
@@ -163,6 +171,8 @@ function FirstAction({ entry, examId, busy, onSnooze, onChanged }: {
   onSnooze: (t: TaskItem, until: string) => void; onChanged: () => void;
 }) {
   const [editing, setEditing] = useState(false);
+  const [snoozing, setSnoozing] = useState(false);
+  const [customTime, setCustomTime] = useState("");
   const t = entry.item;
 
   if (editing) {
@@ -186,11 +196,36 @@ function FirstAction({ entry, examId, busy, onSnooze, onChanged }: {
         <Link className="btn btn-invert min-w-28" href={t.destination}>{t.activity === "attempt" ? "Resume" : "Start"}</Link>
         {t.editable && <button type="button" className="btn btn-ghost-invert" onClick={() => setEditing(true)}>Change</button>}
         {t.activity !== "attempt" && (
-          <button type="button" className="btn btn-ghost-invert" disabled={busy} onClick={() => onSnooze(t, tomorrowMorning())}>
-            Snooze until tomorrow
+          <button type="button" className="btn btn-ghost-invert" disabled={busy} onClick={() => setSnoozing((s) => !s)}>
+            Snooze…
           </button>
         )}
       </div>
+      {snoozing && (
+        <div className="mt-4 flex flex-wrap items-end gap-2 rounded-xl bg-white/10 p-3">
+          <button type="button" className="btn btn-ghost-invert" disabled={busy} onClick={() => onSnooze(t, new Date(Date.now() + 3 * 3_600_000).toISOString())}>
+            In 3 hours
+          </button>
+          <button type="button" className="btn btn-ghost-invert" disabled={busy} onClick={() => onSnooze(t, tomorrowMorning())}>
+            Tomorrow morning
+          </button>
+          <label className="flex flex-col text-sm text-white/90">
+            Pick date &amp; time
+            <input
+              type="datetime-local"
+              value={customTime}
+              onChange={(e) => setCustomTime(e.target.value)}
+              className="mt-1 min-h-10 rounded-lg border border-white/50 bg-white px-2 text-ink"
+            />
+          </label>
+          <button
+            type="button" className="btn btn-invert" disabled={busy || !customTime}
+            onClick={() => onSnooze(t, new Date(customTime).toISOString())}
+          >
+            Set snooze
+          </button>
+        </div>
+      )}
     </section>
   );
 }

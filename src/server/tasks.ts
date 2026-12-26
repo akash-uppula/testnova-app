@@ -51,11 +51,13 @@ export async function getHome(userId: string, now = new Date()): Promise<HomeRes
   });
 
   const isSnoozed = (t: Task) => !!t.snoozedUntil && t.snoozedUntil > now;
+  const items = mergeAndPrioritise([...attempts, ...tasks.filter((t) => !isSnoozed(t)).map((t) => toTaskItem(t, language))], now);
   return {
     generated_at: now.toISOString(),
     exam: { id: settings.exam.id, name: settings.exam.name },
     daily_goal_minutes: Math.round(settings.dailyGoalHours * 60),
-    items: mergeAndPrioritise([...attempts, ...tasks.filter((t) => !isSnoozed(t)).map((t) => toTaskItem(t, language))], now),
+    planned_minutes: items.reduce((sum, i) => sum + i.minutes, 0),
+    items,
     snoozed: tasks.filter(isSnoozed).map((t) => toTaskItem(t, language)),
     practice: openAttempts.length || submitted ? null : {
       title: "Starting quiz",
@@ -128,12 +130,18 @@ export async function snoozeTask(userId: string, id: string, until: string | nul
 }
 
 /** Every learner gets a first activity, whether or not they take the quiz. */
-export async function ensureStarterTask(tx: Prisma.TransactionClient, userId: string, examId: string, nodeId: string, minutes: number) {
+export async function ensureStarterTask(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  examId: string,
+  nodeId: string,
+  minutes: number,
+  reason = "A good first topic for your exam. You can change it.",
+) {
   await tx.task.upsert({
     where: { userId_source_sourceRef: { userId, source: "starter", sourceRef: examId } },
     create: {
-      userId, examId, nodeId, activity: "study", source: "starter", sourceRef: examId, minutes,
-      reason: "A good first topic for your exam. You can change it.",
+      userId, examId, nodeId, activity: "study", source: "starter", sourceRef: examId, minutes, reason,
     },
     update: {},
   });

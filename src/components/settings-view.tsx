@@ -32,9 +32,14 @@ export function SettingsView() {
           {diagnostic.state === "skipped" && "You skipped the quiz. You can still take it."}
           {diagnostic.state === "not_started" && "You have not taken the quiz for your current exam."}
         </p>
-        {diagnostic.state === "submitted"
-          ? <Link className="btn" href={`/diagnostic/${diagnostic.attempt_id}?from=/settings`}>See result</Link>
-          : <StartQuizButton from="/settings" label={diagnostic.state === "in_progress" ? "Resume quiz" : "Start quiz"} />}
+        {diagnostic.state === "submitted" ? (
+          <div className="flex flex-wrap gap-3">
+            <Link className="btn" href={`/diagnostic/${diagnostic.attempt_id}?from=/settings`}>See last result</Link>
+            <StartQuizButton from="/settings" label="Take another quiz" />
+          </div>
+        ) : (
+          <StartQuizButton from="/settings" label={diagnostic.state === "in_progress" ? "Resume quiz" : "Start quiz"} />
+        )}
       </section>
     </div>
   );

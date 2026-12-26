@@ -10,16 +10,41 @@ datasource db {
 // ---------- Identity (minimal M24) ----------
 
 model User {
-  id           String           @id @default(cuid())
-  email        String           @unique
-  name         String
-  passwordHash String
-  createdAt    DateTime         @default(now())
-  sessions     Session[]
-  settings     Settings?
-  tasks        Task[]
-  attempts     Attempt[]
-  completions  NodeCompletion[]
+  id                  String                   @id @default(cuid())
+  email               String                   @unique
+  name                String
+  passwordHash        String
+  emailVerifiedAt     DateTime?
+  failedLoginAttempts Int                      @default(0)
+  lockedUntil         DateTime?
+  createdAt           DateTime                 @default(now())
+  sessions            Session[]
+  settings            Settings?
+  tasks               Task[]
+  attempts            Attempt[]
+  completions         NodeCompletion[]
+  resetTokens         PasswordResetToken[]
+  verifyTokens        EmailVerificationToken[]
+}
+
+model PasswordResetToken {
+  id        String   @id
+  userId    String
+  expiresAt DateTime
+  usedAt    DateTime?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model EmailVerificationToken {
+  id        String   @id
+  userId    String
+  expiresAt DateTime
+  usedAt    DateTime?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model Session {

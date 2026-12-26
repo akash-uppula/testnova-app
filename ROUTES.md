@@ -9,6 +9,9 @@ Short reference of every page and API route in `testnova-app` (M01–M03).
 | `/` | Public | Redirects to `/today`. |
 | `/login` | Public | Sign-in form (`AuthForm`). Redirects to `/today` if already signed in. |
 | `/signup` | Public | Account creation form (`AuthForm`). Redirects to `/today` if already signed in. |
+| `/forgot-password` | Public | Request a password reset link by email. |
+| `/reset-password` | Public | Choose a new password using a one-time reset token. |
+| `/verify-email` | Public | Verifies a learner's email address using the sign-up verification token. |
 | `/onboarding` | Signed-in | **M01** goal setup (primary/secondary exam, level, language, daily hours) and prompt to start or skip the starting quiz. |
 | `/today` | Onboarded | **M02** Today dashboard: first action card, due revision, unfinished tests, planned study, snooze, time-limit filter (30/15/5 min), and topic picker. |
 | `/syllabus` | Onboarded | **M03** Unified syllabus: exam/paper/version selectors, searchable topic tree, per-topic studied checkboxes, reviewed leaf counts, and version-change flags. |
@@ -22,9 +25,12 @@ Short reference of every page and API route in `testnova-app` (M01–M03).
 
 | Method & Route | What it does |
 | --- | --- |
-| `POST /api/v1/auth/login` | Verifies email/password and sets the HTTP-only session cookie. |
-| `POST /api/v1/auth/signup` | Creates a new user account, hashes the password, and signs the user in. |
+| `POST /api/v1/auth/login` | Verifies email/password (with 5-attempt lockout) and sets the HTTP-only session cookie. |
+| `POST /api/v1/auth/signup` | Creates a new user account, generates an email verification token, and signs the user in. |
 | `POST /api/v1/auth/logout` | Deletes the active session in SQLite and clears the session cookie. |
+| `POST /api/v1/auth/forgot-password` | Creates a one-time password reset token for the given email. |
+| `POST /api/v1/auth/reset-password` | Validates the reset token, updates the password, clears lockout, and revokes old sessions. |
+| `POST /api/v1/auth/verify-email` | Validates the email verification token and marks the user's email verified. |
 
 ### Student (`/api/v1/student`)
 

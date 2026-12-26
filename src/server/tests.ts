@@ -13,28 +13,67 @@ export const createSchema = z.object({ kind: z.literal("diagnostic") });
 export const answerSchema = z.object({ question_id: z.string().min(1), chosen: z.number().int().min(0).nullable() });
 
 function localQuestion(q: Question, lang: Language) {
-  const t = (q.translations as Record<string, { stem: string; options: string[] } | undefined>)[lang];
-  return { stem: t?.stem ?? q.stem, options: t?.options ?? (q.options as string[]), fallback: lang !== "en" && !t };
+  const t = (q.translations as Record<string, { stem: string; options: string[]; explanation?: string } | undefined>)[lang];
+  return {
+    stem: t?.stem ?? q.stem,
+    options: t?.options ?? (q.options as string[]),
+    explanation: t?.explanation ?? q.explanation,
+    fallback: lang !== "en" && !t,
+  };
 }
 
 /** Starts the diagnostic, or returns the one already open. Repeated taps are safe. */
 export async function startDiagnostic(userId: string) {
-  const { examId } = await requireSettings(userId);
+  const { examId, level } = await requireSettings(userId);
   const openKey = `${userId}:diagnostic:${examId}`;
   const open = await db.attempt.findUnique({ where: { openKey } });
   if (open) return { attempt_id: open.id };
 
-  const reviewed = (await currentNodes(examId, userId))
-    .filter((n) => n.isLeaf && n.placement.reviewStatus === "reviewed")
-    .map((n) => n.id);
+  const current = (await currentNodes(examId, userId)).filter((n) => n.isLeaf && n.placement.reviewStatus === "reviewed");
+  const reviewed = current.map((n) => n.id);
+  const parentOf = new Map(current.map((n) => [n.id, n.parent_id ?? n.id]));
+
+  // Find questions already seen by this learner so a second quiz asks different questions.
+  const seen = new Set(
+    (await db.attemptItem.findMany({ where: { attempt: { userId, examId } }, select: { questionId: true } })).map((i) => i.questionId),
+  );
+
   // Only verified keys are scored. Reserved items stay unseen for M10 retests.
-  const questions = await db.question.findMany({
+  const pool = await db.question.findMany({
     where: { keyStatus: "verified", reserved: false, nodes: { some: { nodeId: { in: reviewed } } } },
     include: { nodes: { where: { nodeId: { in: reviewed } }, orderBy: { nodeId: "asc" } } },
     orderBy: { sortOrder: "asc" },
-    take: DIAGNOSTIC_SIZE,
   });
-  if (!questions.length) throw new HttpError(409, "no_questions", "No verified questions are ready for this exam yet.");
+  if (!pool.length) throw new HttpError(409, "no_questions", "No verified questions are ready for this exam yet.");
+
+  // Order pool: unseen first; repeat_attempt reverses within unseen/seen to surface harder/later items first.
+  const unseen = pool.filter((q) => !seen.has(q.id));
+  const previouslySeen = pool.filter((q) => seen.has(q.id));
+  const ordered = [
+    ...(level === "repeat_attempt" ? [...unseen].reverse() : unseen),
+    ...(level === "repeat_attempt" ? [...previouslySeen].reverse() : previouslySeen),
+  ];
+
+  // Pick across distinct chapters/sections first so the quiz covers more than one chapter.
+  const questions: typeof pool = [];
+  const usedIds = new Set<string>();
+  const usedGroups = new Set<string>();
+  for (const q of ordered) {
+    if (questions.length >= DIAGNOSTIC_SIZE) break;
+    const group = parentOf.get(q.nodes[0].nodeId) ?? q.nodes[0].nodeId;
+    if (!usedGroups.has(group)) {
+      usedGroups.add(group);
+      usedIds.add(q.id);
+      questions.push(q);
+    }
+  }
+  for (const q of ordered) {
+    if (questions.length >= DIAGNOSTIC_SIZE) break;
+    if (!usedIds.has(q.id)) {
+      usedIds.add(q.id);
+      questions.push(q);
+    }
+  }
 
   try {
     const attempt = await db.attempt.create({
@@ -65,15 +104,16 @@ async function ownAttempt(userId: string, id: string) {
   return attempt;
 }
 
-/** Never includes answer keys. */
+/** Never includes answer keys or explanations. */
 export async function getTest(userId: string, id: string): Promise<TestResponse> {
   const { language } = await requireSettings(userId);
   const a = await ownAttempt(userId, id);
   return {
     id: a.id, exam: { id: a.exam.id, name: a.exam.name }, status: a.status as TestResponse["status"], language,
-    questions: a.items.map((i) => ({
-      id: i.questionId, ...localQuestion(i.question, language), source_label: i.question.sourceLabel, chosen: i.chosen,
-    })),
+    questions: a.items.map((i) => {
+      const { stem, options, fallback } = localQuestion(i.question, language);
+      return { id: i.questionId, stem, options, fallback, source_label: i.question.sourceLabel, chosen: i.chosen };
+    }),
   };
 }
 
@@ -152,10 +192,10 @@ export async function getResult(userId: string, id: string): Promise<TestResult>
     }))),
     unknown: nodes.filter((n) => n.isLeaf && !tested.has(n.id)).map((n) => ({ node_id: n.id, title: localTitle(n.node, language).title })),
     review: a.items.map((i) => {
-      const { stem, options } = localQuestion(i.question, language);
+      const { stem, options, explanation } = localQuestion(i.question, language);
       return {
         question_id: i.questionId, stem, options, chosen: i.chosen, correct_index: i.correctIndex,
-        explanation: i.question.explanation, source_ref: i.question.sourceRef, source_label: i.question.sourceLabel,
+        explanation, source_ref: i.question.sourceRef, source_label: i.question.sourceLabel,
       };
     }),
     suggested: suggested ? toTaskItem(suggested, language) : null,

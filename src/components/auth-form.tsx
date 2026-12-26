@@ -50,9 +50,12 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           {signup ? (busy ? "Creating account…" : "Create account") : busy ? "Signing in…" : "Sign in"}
         </button>
       </form>
-      <p>
-        {signup ? "Already have an account? " : "New to TestNova? "}
-        <Link className="link" href={signup ? "/login" : "/signup"}>{signup ? "Sign in" : "Create an account"}</Link>
+      <p className="flex flex-wrap items-center justify-between gap-2">
+        <span>
+          {signup ? "Already have an account? " : "New to TestNova? "}
+          <Link className="link" href={signup ? "/login" : "/signup"}>{signup ? "Sign in" : "Create an account"}</Link>
+        </span>
+        {!signup && <Link className="link" href="/forgot-password">Forgot password?</Link>}
       </p>
     </main>
   );

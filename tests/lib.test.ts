@@ -47,12 +47,19 @@ it("search keeps ancestors and drops siblings", () => {
   expect(filterTree(nodes, "ART19").map((x) => x.id)).toEqual(["root", "group", "art19"]);
 });
 
-it("carries progress only through reviewed mappings, and the learner's own tick wins", () => {
+it("carries progress across multiple reviewed version changes, and the learner's own tick wins", () => {
   const map = (reviewStatus: string) => [{ fromNodeId: "old", toNodeId: "new", reviewStatus }];
   const done = new Map([["old", true]]);
   expect(resolveDone("new", done, map("reviewed")).done).toBe(true);
   expect(resolveDone("new", done, map("unresolved"))).toMatchObject({ done: false, unresolved: true });
   expect(resolveDone("new", new Map([["old", true], ["new", false]]), map("reviewed")).done).toBe(false);
+
+  // Two version hops: v1 -> v2 -> v3
+  const chain = [
+    { fromNodeId: "v1-id", toNodeId: "v2-id", reviewStatus: "reviewed" },
+    { fromNodeId: "v2-id", toNodeId: "v3-id", reviewStatus: "reviewed" },
+  ];
+  expect(resolveDone("v3-id", new Map([["v1-id", true]]), chain)).toMatchObject({ done: true, inherited: true });
 });
 
 it("return paths stay inside the app", () => {

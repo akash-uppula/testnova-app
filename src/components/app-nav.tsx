@@ -3,17 +3,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { api } from "@/lib/api-client";
+import { t } from "@/lib/i18n";
+import type { Language } from "@/lib/types";
 import { useAction } from "./use-api";
 
-const LINKS = [
-  { href: "/today", label: "Today" },
-  { href: "/syllabus", label: "Syllabus" },
-  { href: "/settings", label: "Settings" },
-];
-
-export function AppNav({ name, showLinks }: { name: string; showLinks: boolean }) {
+export function AppNav({ name, showLinks, language = "en" }: { name: string; showLinks: boolean; language?: Language }) {
   const pathname = usePathname();
   const { busy, error, run } = useAction();
+  const links = [
+    { href: "/today", label: t(language, "today") },
+    { href: "/syllabus", label: t(language, "syllabus") },
+    { href: "/settings", label: t(language, "settings") },
+  ];
 
   async function signOut() {
     if (await run(() => api.logout())) window.location.assign("/login");
@@ -25,7 +26,7 @@ export function AppNav({ name, showLinks }: { name: string; showLinks: boolean }
         <Link href="/today" className="py-2 text-lg font-semibold text-brand">TestNova</Link>
         {showLinks && (
           <nav aria-label="Main" className="order-last flex w-full gap-1 sm:order-none sm:w-auto">
-            {LINKS.map((l) => {
+            {links.map((l) => {
               const active = pathname.startsWith(l.href);
               return (
                 <Link
@@ -40,7 +41,7 @@ export function AppNav({ name, showLinks }: { name: string; showLinks: boolean }
         )}
         <div className="ml-auto flex items-center gap-3">
           <span className="hidden text-muted sm:inline">{name}</span>
-          <button type="button" onClick={signOut} disabled={busy} className="min-h-11 px-1 link">Sign out</button>
+          <button type="button" onClick={signOut} disabled={busy} className="min-h-11 px-1 link">{t(language, "signOut")}</button>
         </div>
         {error && <p role="alert" className="w-full text-danger">{error}</p>}
       </div>

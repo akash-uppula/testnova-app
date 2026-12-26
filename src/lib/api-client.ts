@@ -38,8 +38,13 @@ export const api = {
   get: <T>(path: string, signal?: AbortSignal) => request<T>("GET", path, undefined, signal),
 
   login: (b: { email: string; password: string }) => request("POST", "/api/v1/auth/login", b),
-  signup: (b: { name: string; email: string; password: string }) => request("POST", "/api/v1/auth/signup", b),
+  signup: (b: { name: string; email: string; password: string }) =>
+    request<{ ok: boolean; dev_verify_url?: string }>("POST", "/api/v1/auth/signup", b),
   logout: () => request("POST", "/api/v1/auth/logout", {}),
+  forgotPassword: (b: { email: string }) =>
+    request<{ ok: boolean; dev_reset_url?: string }>("POST", "/api/v1/auth/forgot-password", b),
+  resetPassword: (b: { token: string; password: string }) => request("POST", "/api/v1/auth/reset-password", b),
+  verifyEmail: (b: { token: string }) => request("POST", "/api/v1/auth/verify-email", b),
 
   saveSettings: (b: SettingsPatch) => request<SettingsResponse>("PATCH", `${S}/settings`, b),
   setDone: (nodeId: string, done: boolean) => request<{ done: boolean }>("PUT", `${S}/syllabus/${id(nodeId)}/done`, { done }),

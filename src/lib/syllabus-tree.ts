@@ -31,13 +31,33 @@ export function filterTree<T extends Placed & { search_terms: string[] }>(nodes:
 export type Mapping = { fromNodeId: string; toNodeId: string; reviewStatus: string };
 
 /**
- * A learner's own tick on a topic always wins. Otherwise progress is inherited from a
- * retired ID, but only through a reviewed mapping. Unresolved mappings carry nothing.
+ * A learner's own tick on a topic always wins. Otherwise progress is inherited from any
+ * ancestor retired ID through a chain of reviewed mappings (so ticks survive 2+ version changes).
+ * Unresolved mappings never carry progress, and flag the topic if an ancestor was completed.
  */
 export function resolveDone(nodeId: string, completions: Map<string, boolean>, mappings: Mapping[]) {
   const own = completions.get(nodeId);
   if (own !== undefined) return { done: own, inherited: false, unresolved: false };
-  const earlier = mappings.filter((m) => m.toNodeId === nodeId && completions.get(m.fromNodeId));
-  const inherited = earlier.some((m) => m.reviewStatus === "reviewed");
-  return { done: inherited, inherited, unresolved: !inherited && earlier.length > 0 };
+
+  // Walk backwards through reviewed mappings first (BFS with cycle protection)
+  const visited = new Set<string>([nodeId]);
+  const queue = [nodeId];
+  while (queue.length > 0) {
+    const curr = queue.shift()!;
+    for (const m of mappings) {
+      if (m.toNodeId === curr && m.reviewStatus === "reviewed" && !visited.has(m.fromNodeId)) {
+        if (completions.get(m.fromNodeId) === true) {
+          return { done: true, inherited: true, unresolved: false };
+        }
+        visited.add(m.fromNodeId);
+        queue.push(m.fromNodeId);
+      }
+    }
+  }
+
+  // Check if any unresolved mapping points to this node (or a reviewed ancestor of it) from a completed node
+  const unresolved = mappings.some(
+    (m) => m.reviewStatus !== "reviewed" && visited.has(m.toNodeId) && resolveDone(m.fromNodeId, completions, mappings).done,
+  );
+  return { done: false, inherited: false, unresolved };
 }

@@ -48,6 +48,7 @@ export type HomeResponse = {
   generated_at: string;
   exam: Option;
   daily_goal_minutes: number;
+  planned_minutes: number;
   items: TaskItem[];
   snoozed: TaskItem[];
   practice: { title: string; description: string } | null;

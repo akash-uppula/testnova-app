@@ -83,16 +83,38 @@ const UPSC_NODES: NodeSeed[] = [
   { id: "upsc.rights-issues", en: "Rights issues in current debates", aliases: ["rights issues"], summary: "Placeholder topic. Its scope has not been reviewed yet, so it is left out of completion counts." },
 ];
 
+const UPSC_EXTRA_NODES: NodeSeed[] = [
+  { id: "upsc.history", kind: "official_heading", en: "History of India and Indian National Movement", te: "భారత చరిత్ర మరియు భారత జాతీయోద్యమం", hi: "भारत का इतिहास और भारतीय राष्ट्रीय आंदोलन", aliases: ["history", "national movement"] },
+  { id: "upsc.hist.indus", en: "Indus Valley Civilization", te: "సింధూ లోయ నాగరికత", hi: "सिंधु घाटी सभ्यता", aliases: ["harappa", "IVC"], summary: "Urban planning, trade, seals, and crafts of Harappa, Mohenjo-daro, Dholavira, and Lothal.", minutes: 25 },
+  { id: "upsc.hist.1857", en: "Revolt of 1857 and its aftermath", te: "1857 తిరుగుబాటు మరియు దాని పరిణామాలు", hi: "1857 का विद्रोह और उसके परिणाम", aliases: ["1857", "first war of independence"], summary: "Causes, major centres, leaders, and the Government of India Act 1858.", minutes: 25 },
+  { id: "upsc.economy", kind: "official_heading", en: "Economic and Social Development", te: "ఆర్థిక మరియు సామాజిక అభివృద్ధి", hi: "आर्थिक और सामाजिक विकास", aliases: ["economy"] },
+  { id: "upsc.econ.rbi", en: "Monetary policy and the Reserve Bank of India", te: "ద్రవ్య విధానం మరియు భారతీయ రిజర్వ్ బ్యాంక్", hi: "मौद्रिक नीति और भारतीय रिज़र्व बैंक", aliases: ["RBI", "repo rate", "MPC"], summary: "Instruments of monetary policy such as repo rate, CRR, SLR, and the Monetary Policy Committee.", minutes: 25 },
+  { id: "upsc.env", kind: "official_heading", en: "Environmental Ecology, Biodiversity and Climate Change", te: "పర్యావరణ శాస్త్రం, జీవవైవిధ్యం మరియు వాతావరణ మార్పు", hi: "पर्यावरणीय पारिस्थितिकी, जैव विविधता और जलवायु परिवर्तन", aliases: ["environment", "ecology"] },
+  { id: "upsc.env.ramsar", en: "Wetlands and Ramsar Convention", te: "చిత్తడి నేలలు మరియు రామ్సర్ ఒప్పందం", hi: "आर्द्रभूमि और रामसर कन्वेंशन", aliases: ["ramsar", "wetlands"], summary: "International treaty for the conservation and wise use of wetlands and Ramsar sites in India.", minutes: 20 },
+];
+
+const UPSC_CSAT_NODES: NodeSeed[] = [
+  { id: "upsc.csat.comp", kind: "official_heading", en: "Comprehension", te: "అవగాహన (కాంప్రహెన్షన్)", hi: "बोधगम्यता (कॉम्प्रिहेंशन)", aliases: ["reading comprehension"] },
+  { id: "upsc.csat.comp.inference", en: "Logical inference and assumption passages", te: "తార్కిక అనుమితి మరియు ఊహలు", hi: "तार्किक निष्कर्ष और पूर्वधारणाएं", summary: "Identifying the main idea, corollary, and implicit assumptions in short passages.", minutes: 25 },
+  { id: "upsc.csat.reason", kind: "official_heading", en: "Logical Reasoning and Analytical Ability", te: "తార్కిక విశ్లేషణ సామర్థ్యం", hi: "तार्किक कौशल एवं विश्लेषणात्मक क्षमता", aliases: ["reasoning"] },
+  { id: "upsc.csat.reason.syllogism", en: "Syllogisms and seating arrangement", te: "సిలోజిజం మరియు సీటింగ్ అమరిక", hi: "न्याय निगमन और बैठक व्यवस्था", summary: "Deductive reasoning with statements, conclusions, and linear or circular arrangements.", minutes: 25 },
+  { id: "upsc.csat.num", kind: "official_heading", en: "Basic Numeracy (Class X level)", te: "ప్రాథమిక సంఖ్యాశాస్త్రం", hi: "आधारभूत संख्यनन", aliases: ["maths", "numeracy"] },
+  { id: "upsc.csat.num.percent", en: "Percentages, ratios and averages", te: "శాతాలు, నిష్పత్తులు మరియు సగటులు", hi: "प्रतिशत, अनुपात और औसत", summary: "Core arithmetic calculations and data interpretation up to Class X level.", minutes: 25 },
+];
+
 const TG_NODES: NodeSeed[] = [
   { id: "tg.polity", kind: "official_heading", en: "Indian Constitution and Polity", te: "భారత రాజ్యాంగం మరియు రాజకీయ వ్యవస్థ", hi: "भारतीय संविधान और राजव्यवस्था", aliases: ["polity"] },
   { id: "tg.fr", en: "Fundamental Rights (Part III)", te: "ప్రాథమిక హక్కులు", hi: "मौलिक अधिकार", aliases: ["FR", "Part III"] },
-  { id: "tg.state", en: "Provisions specific to Telangana", te: "తెలంగాణకు ప్రత్యేక నిబంధనలు" },
+  { id: "tg.state", en: "Provisions specific to Telangana", te: "తెలంగాణకు ప్రత్యేక నిబంధనలు", hi: "तेलंगाना से संबंधित विशेष प्रावधान" },
   ART.a14("tg"),
   ART.a16("tg"),
   ART.a19("tg"),
   ART.a21("tg"),
   ART.a32("tg"),
-  { id: "tg.state.art371d", en: "Article 371D: Special provisions for Andhra Pradesh and Telangana", te: "అధికరణ 371D", aliases: ["Art 371D", "local cadre"], summary: "Allows the President to provide for equitable opportunities in public employment and education across different parts of the State, including local cadres.", minutes: 30 },
+  { id: "tg.state.art371d", en: "Article 371D: Special provisions for Andhra Pradesh and Telangana", te: "అధికరణ 371D", hi: "अनुच्छेद 371D: आंध्र प्रदेश और तेलंगाना के लिए विशेष प्रावधान", aliases: ["Art 371D", "local cadre"], summary: "Allows the President to provide for equitable opportunities in public employment and education across different parts of the State, including local cadres.", minutes: 30 },
+  { id: "tg.history", kind: "official_heading", en: "History and Cultural Heritage of Telangana", te: "తెలంగాణ చరిత్ర మరియు సాంస్కృతిక వారసత్వం", hi: "तेलंगाना का इतिहास और सांस्कृतिक विरासत", aliases: ["telangana history"] },
+  { id: "tg.hist.kakatiya", en: "Kakatiya dynasty and administration", te: "కాకతీయ వంశం మరియు పరిపాలన", hi: "काकतीय वंश और प्रशासन", aliases: ["kakatiya", "nayankara"], summary: "Polity, irrigation tanks, Nayankara system, and architecture under the Kakatiyas.", minutes: 25 },
+  { id: "tg.hist.movement", en: "Telangana statehood movement (1948–2014)", te: "తెలంగాణ రాష్ట్ర ఉద్యమం (1948–2014)", hi: "तेलंगाना राज्य आंदोलन (1948–2014)", aliases: ["statehood", "AP Reorganisation Act"], summary: "Key phases of the Telangana movement leading to the Andhra Pradesh Reorganisation Act, 2014.", minutes: 30 },
 ];
 
 type Place = [id: string, parent: string | null, status?: "unreviewed", officialRef?: string];
@@ -114,29 +136,54 @@ const UPSC_COMMON: Place[] = [
   ["upsc.fr.remedies", "upsc.fr"],
   ["upsc.fr.art32", "upsc.fr.remedies"],
   ["upsc.rights-issues", "upsc.polity", "unreviewed"],
+  ["upsc.history", null, undefined, 'Prelims, General Studies Paper I: "History of India and Indian National Movement"'],
+  ["upsc.hist.indus", "upsc.history"],
+  ["upsc.hist.1857", "upsc.history"],
+  ["upsc.economy", null, undefined, 'Prelims, General Studies Paper I: "Economic and Social Development"'],
+  ["upsc.econ.rbi", "upsc.economy"],
+  ["upsc.env", null, undefined, 'Prelims, General Studies Paper I: "General issues on Environmental ecology, Bio-diversity and Climate Change"'],
+  ["upsc.env.ramsar", "upsc.env"],
 ];
+
+const UPSC_SYLLABUS_URL = "https://upsc.gov.in/examinations/Civil%20Services%20%28Preliminary%29%20Examination";
+const TGPSC_SYLLABUS_URL = "https://www.tgpsc.gov.in/Syllabus";
 
 const VERSIONS: { id: string; paperId: string; label: string; sequence: number; isCurrent: boolean; sourceTitle: string; sourceUrl: string; places: Place[] }[] = [
   {
     id: "upsc-gs1-v1", paperId: "upsc-pre-gs1", label: "Demo version 1", sequence: 1, isCurrent: false,
-    sourceTitle: "UPSC Civil Services Examination notice, syllabus section", sourceUrl: "https://upsc.gov.in",
+    sourceTitle: "UPSC Civil Services (Preliminary) Examination syllabus", sourceUrl: UPSC_SYLLABUS_URL,
     places: [...UPSC_COMMON, ["upsc.fr.art21a", F], ["upsc.fr.art25-28", "upsc.fr.religion"], ["upsc.fr.art29-30", C]],
   },
   {
     // Synthetic change set: one move, one reviewed ID change, one unresolved split.
     id: "upsc-gs1-v2", paperId: "upsc-pre-gs1", label: "Demo version 2", sequence: 2, isCurrent: true,
-    sourceTitle: "UPSC Civil Services Examination notice, syllabus section", sourceUrl: "https://upsc.gov.in",
+    sourceTitle: "UPSC Civil Services (Preliminary) Examination syllabus", sourceUrl: UPSC_SYLLABUS_URL,
     places: [...UPSC_COMMON, ["upsc.fr.art21a", C], ["upsc.fr.religious-freedom", "upsc.fr.religion"], ["upsc.fr.art29", C], ["upsc.fr.art30", C]],
   },
   {
+    id: "upsc-csat-v1", paperId: "upsc-pre-csat", label: "Demo version 1", sequence: 1, isCurrent: true,
+    sourceTitle: "UPSC Civil Services (Preliminary) Examination Paper II (CSAT) syllabus", sourceUrl: UPSC_SYLLABUS_URL,
+    places: [
+      ["upsc.csat.comp", null, undefined, 'Prelims, General Studies Paper II: "Comprehension"'],
+      ["upsc.csat.comp.inference", "upsc.csat.comp"],
+      ["upsc.csat.reason", null, undefined, 'Prelims, General Studies Paper II: "Logical reasoning and analytical ability"'],
+      ["upsc.csat.reason.syllogism", "upsc.csat.reason"],
+      ["upsc.csat.num", null, undefined, 'Prelims, General Studies Paper II: "Basic numeracy (numbers and their relations, orders of magnitude, etc. - Class X level)"'],
+      ["upsc.csat.num.percent", "upsc.csat.num"],
+    ],
+  },
+  {
     id: "tg-gs-v1", paperId: "tg-g1-pre-gs", label: "Demo version 1", sequence: 1, isCurrent: true,
-    sourceTitle: "TGPSC Group I Services notification, preliminary test syllabus", sourceUrl: "https://www.tgpsc.gov.in",
+    sourceTitle: "TGPSC Group I Services Preliminary Test syllabus", sourceUrl: TGPSC_SYLLABUS_URL,
     places: [
       ["tg.polity", null, undefined, 'Preliminary Test, General Studies and Mental Ability: "Indian Constitution and Polity"'],
       ["tg.fr", "tg.polity"],
       ["tg.fr.art14", "tg.fr"], ["tg.fr.art16", "tg.fr"], ["tg.fr.art19", "tg.fr"], ["tg.fr.art21", "tg.fr"], ["tg.fr.art32", "tg.fr"],
       ["tg.state", "tg.polity"],
       ["tg.state.art371d", "tg.state"],
+      ["tg.history", null, undefined, 'Preliminary Test: "History and Cultural Heritage of Telangana"'],
+      ["tg.hist.kakatiya", "tg.history"],
+      ["tg.hist.movement", "tg.history"],
     ],
   },
 ];
@@ -209,6 +256,50 @@ const QUESTIONS = [
     explanation: "The 97th Amendment inserted the words \"or co-operative societies\".",
     sourceRef: "Constitution (Ninety-seventh Amendment) Act, 2011",
   },
+  {
+    id: "demo-q-indus-dockyard", nodes: ["upsc.hist.indus"], correctIndex: 1,
+    stem: "Which Indus Valley Civilization site is famous for its tidal dockyard?",
+    options: ["Kalibangan", "Lothal", "Banawali", "Rakhigarhi"],
+    translations: {
+      hi: { stem: "सिंधु घाटी सभ्यता का कौन-सा स्थल अपने ज्वारीय गोदीवाड़ा (डॉकयार्ड) के लिए प्रसिद्ध है?", options: ["कालीबंगन", "लोथल", "बनावली", "राखीगढ़ी"], explanation: "लोथल (गुजरात) में एक सुव्यवस्थित ईंटों का गोदीवाड़ा मिला है।" },
+      te: { stem: "సింధూ లోయ నాగరికతలో నౌకాశ్రయానికి (డాక్‌యార్డ్) ప్రసిద్ధి చెందిన ప్రదేశం ఏది?", options: ["కాళీబంగన్", "లోథాల్", "బనావలి", "రాఖీగఢీ"], explanation: "గుజరాత్‌లోని లోథాల్‌లో ఇటుకలతో నిర్మించిన నౌకాశ్రయం కనుగొనబడింది." },
+    },
+    explanation: "Lothal in Gujarat had a brick-built tidal dockyard connected to the Sabarmati river system.",
+    sourceRef: "NCERT Class XII, Themes in Indian History Part I",
+  },
+  {
+    id: "demo-q-rbi-mpc", nodes: ["upsc.econ.rbi"], correctIndex: 0,
+    stem: "Who chairs the Monetary Policy Committee (MPC) of India?",
+    options: ["Governor of the Reserve Bank of India", "Union Finance Minister", "Chief Economic Adviser", "Finance Secretary"],
+    translations: {
+      hi: { stem: "भारत की मौद्रिक नीति समिति (MPC) की अध्यक्षता कौन करता है?", options: ["भारतीय रिज़र्व बैंक के गवर्नर", "केंद्रीय वित्त मंत्री", "मुख्य आर्थिक सलाहकार", "वित्त सचिव"], explanation: "आरबीआई अधिनियम 1934 के तहत आरबीआई गवर्नर पदेन अध्यक्ष होते हैं।" },
+      te: { stem: "భారత ద్రవ్య విధాన కమిటీ (MPC) కు ఎవరు అధ్యక్షత వహిస్తారు?", options: ["భారతీయ రిజర్వ్ బ్యాంక్ గవర్నర్", "కేంద్ర ఆర్థిక మంత్రి", "ప్రధాన ఆర్థిక సలహాదారు", "ఆర్థిక కార్యదర్శి"], explanation: "ఆర్‌బిఐ చట్టం 1934 ప్రకారం ఆర్‌బిఐ గవర్నర్ ఎక్స్-అఫీషియో అధ్యక్షుడు." },
+    },
+    explanation: "Under the RBI Act, 1934, the Governor of the Reserve Bank of India is the ex-officio Chairperson of the MPC.",
+    sourceRef: "Reserve Bank of India Act, 1934, Section 45ZB",
+  },
+  {
+    id: "demo-q-ramsar", nodes: ["upsc.env.ramsar"], correctIndex: 2,
+    stem: "The Ramsar Convention is an international treaty for the conservation of what?",
+    options: ["Coral reefs", "Migratory birds", "Wetlands", "Mountain glaciers"],
+    translations: {
+      hi: { stem: "रामसर कन्वेंशन किसके संरक्षण के लिए एक अंतर्राष्ट्रीय संधि है?", options: ["प्रवाल भित्तियाँ", "प्रवासी पक्षी", "आर्द्रभूमि (वेटलैंड्स)", "पर्वतीय हिमनद"], explanation: "1971 में ईरान के रामसर में आर्द्रभूमि के संरक्षण हेतु यह संधि अपनाई गई।" },
+      te: { stem: "రామ్సర్ ఒప్పందం దేని పరిరక్షణకు సంబంధించిన అంతర్జాతీయ ఒప్పందం?", options: ["పగడపు దిబ్బలు", "వలస పక్షులు", "చిత్తడి నేలలు (వెట్‌ల్యాండ్స్)", "పర్వత హిమానీనదాలు"], explanation: "1971లో ఇరాన్‌లోని రామ్సర్‌లో చిత్తడి నేలల పరిరక్షణ కోసం ఈ ఒప్పందం కుదిరింది." },
+    },
+    explanation: "Adopted in Ramsar, Iran in 1971, the convention promotes the conservation and wise use of wetlands.",
+    sourceRef: "Ramsar Convention on Wetlands, 1971",
+  },
+  {
+    id: "demo-q-tg-kakatiya", nodes: ["tg.hist.kakatiya"], correctIndex: 1,
+    stem: "The Nayankara system of military and land administration in Telangana was prominent under which dynasty?",
+    options: ["Satavahanas", "Kakatiyas", "Qutb Shahis", "Asaf Jahis"],
+    translations: {
+      hi: { stem: "तेलंगाना में सैन्य और भूमि प्रशासन की नायंकर व्यवस्था किस राजवंश के अधीन प्रमुख थी?", options: ["सातवाहन", "काकतीय", "कुतुब शाही", "आसफ़ जाही"] },
+      te: { stem: "తెలంగాణలో సైనిక మరియు భూ పరిపాలనకు చెందిన నాయంకర విధానం ఏ రాజవంశ కాలంలో ప్రసిద్ధి చెందింది?", options: ["శాతవాహనులు", "కాకతీయులు", "కుతుబ్ షాహీలు", "అసఫ్ జాహీలు"] },
+    },
+    explanation: "The Kakatiya rulers, especially Rudrama Devi and Prataparudra, organized military fiefs under the Nayankara system.",
+    sourceRef: "Telangana History, State Board Reference",
+  },
 ];
 
 export async function seed(db: PrismaClient) {
@@ -220,11 +311,16 @@ export async function seed(db: PrismaClient) {
 
   const papers = [
     { id: "upsc-pre-gs1", examId: "upsc-cse-prelims", name: "General Studies Paper I" },
+    { id: "upsc-pre-csat", examId: "upsc-cse-prelims", name: "General Studies Paper II (CSAT)" },
     { id: "tg-g1-pre-gs", examId: "tg-group1-prelims", name: "General Studies and Mental Ability" },
   ];
   for (const p of papers) await db.paper.upsert({ where: { id: p.id }, create: p, update: p });
 
-  for (const [paperId, nodes] of [["upsc-pre-gs1", UPSC_NODES], ["tg-g1-pre-gs", TG_NODES]] as const) {
+  for (const [paperId, nodes] of [
+    ["upsc-pre-gs1", [...UPSC_NODES, ...UPSC_EXTRA_NODES]],
+    ["upsc-pre-csat", UPSC_CSAT_NODES],
+    ["tg-g1-pre-gs", TG_NODES],
+  ] as const) {
     for (const n of nodes) {
       const data = {
         paperId, kind: n.kind ?? "editorial_topic", titleEn: n.en, titleTe: n.te ?? null, titleHi: n.hi ?? null,

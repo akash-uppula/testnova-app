@@ -102,6 +102,26 @@ describe("M01 onboarding and diagnostic", () => {
     expect(questions[0].fallback).toBe(false);
     expect(questions.some((q) => q.fallback)).toBe(true);
   });
+  it("uses learner level to pick the starter task, and a second quiz asks different questions", async () => {
+    const repeatUser = await newUser();
+    await saveSettings(repeatUser, { ...GOAL, level: "repeat_attempt" });
+    const home = await getHome(repeatUser);
+    expect(home.items[0].node_id).toBe("upsc.fr.art32");
+    expect(home.planned_minutes).toBeGreaterThan(0);
+
+    const first = await takeQuiz(user, 5);
+    await submitTest(user, first.attempt_id);
+    const second = await startDiagnostic(user);
+    const q1 = first.items.map((i) => i.questionId);
+    const q2 = (await getTest(user, second.attempt_id)).questions.map((q) => q.id);
+    expect(q2).not.toEqual(q1);
+  });
+
+  it("exposes UPSC CSAT Paper II alongside GS I", async () => {
+    const s = await getSyllabus(user, {});
+    const upsc = s.exams.find((e) => e.id === "upsc-cse-prelims")!;
+    expect(upsc.papers.map((p) => p.id)).toContain("upsc-pre-csat");
+  });
 });
 
 describe("M02 today", () => {

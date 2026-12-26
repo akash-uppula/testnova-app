@@ -20,12 +20,15 @@ async function loadVersion(versionId: string, userId: string) {
     where: { id: versionId },
     include: { placements: { include: { node: true }, orderBy: { sortOrder: "asc" } }, mappings: true },
   });
-  const [completions, previous] = await Promise.all([
+  const [completions, previous, allMappings] = await Promise.all([
     db.nodeCompletion.findMany({ where: { userId } }),
     db.syllabusVersion.findFirst({
       where: { paperId: version.paperId, sequence: { lt: version.sequence } },
       orderBy: { sequence: "desc" },
       include: { placements: true },
+    }),
+    db.nodeMapping.findMany({
+      where: { version: { paperId: version.paperId, sequence: { lte: version.sequence } } },
     }),
   ]);
   const doneMap = new Map(completions.map((c) => [c.nodeId, c.done]));
@@ -34,7 +37,7 @@ async function loadVersion(versionId: string, userId: string) {
 
   const nodes = version.placements.map((p) => {
     const isLeaf = !parents.has(p.nodeId) && p.node.kind === "editorial_topic";
-    const progress = resolveDone(p.nodeId, doneMap, version.mappings);
+    const progress = resolveDone(p.nodeId, doneMap, allMappings);
     const mapping = version.mappings.find((m) => m.toNodeId === p.nodeId);
     const moved = oldParent.has(p.nodeId) && oldParent.get(p.nodeId) !== p.parentId;
     const change = mapping

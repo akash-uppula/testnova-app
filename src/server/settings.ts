@@ -67,9 +67,21 @@ export async function saveSettings(userId: string, patch: z.infer<typeof setting
     throw new HttpError(422, "bad_exam", "That exam is not available.");
   }
 
-  // Article 19 is the pilot entry point. Fall back to the first reviewed topic.
+  // Pick starter topic based on learner level, falling back to Article 19 or first reviewed topic.
   const leaves = (await currentNodes(next.exam_id, userId)).filter((n) => n.isLeaf && n.placement.reviewStatus === "reviewed");
-  const first = leaves.find((n) => n.id.endsWith(".art19")) ?? leaves[0];
+  const suffixByLevel: Record<Level, string[]> = {
+    beginner: [".art19", ".art14"],
+    some_preparation: [".art21", ".art19"],
+    repeat_attempt: [".art32", ".art19"],
+  };
+  const reasonByLevel: Record<Level, string> = {
+    beginner: "A foundational first topic for your exam. You can change it.",
+    some_preparation: "A core applied topic suited to learners with some preparation. You can change it.",
+    repeat_attempt: "A high-yield topic often tested in repeat attempts. You can change it.",
+  };
+  const first =
+    suffixByLevel[next.level].map((s) => leaves.find((n) => n.id.endsWith(s))).find(Boolean) ??
+    leaves[0];
 
   const data = {
     examId: next.exam_id, secondaryExamId: next.secondary_exam_id, language: next.language, level: next.level,
@@ -79,7 +91,7 @@ export async function saveSettings(userId: string, patch: z.infer<typeof setting
     await tx.settings.upsert({ where: { userId }, create: { userId, ...data }, update: data });
     if (first) {
       const minutes = Math.max(5, Math.min(first.node.minutes, Math.round(next.daily_goal_hours * 60)));
-      await ensureStarterTask(tx, userId, next.exam_id, first.id, minutes);
+      await ensureStarterTask(tx, userId, next.exam_id, first.id, minutes, reasonByLevel[next.level]);
     }
   });
   return getSettings(userId);
