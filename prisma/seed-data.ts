@@ -1,5 +1,8 @@
 import type { PrismaClient } from "@prisma/client";
 import { hashPassword } from "../src/server/password";
+import { TGPSC_SOURCE, TG_GS, UPSC_CSAT, UPSC_GS1, UPSC_SOURCE, type Section } from "./full-syllabus";
+import { BANK, EXTRA_TRANSLATIONS } from "./question-bank";
+import { ARTICLE_TITLES, SUMMARIES } from "./topic-translations";
 
 /**
  * DEMO DATA. "reviewed" here means reviewed for this demo dataset only.
@@ -33,8 +36,8 @@ const article = (
 ): NodeSeed => ({
   id: `${prefix}.fr.art${num.toLowerCase()}`,
   en: `Article ${num}: ${title}`,
-  te: `అధికరణ ${num}`,
-  hi: `अनुच्छेद ${num}`,
+  te: `అధికరణ ${num}: ${ARTICLE_TITLES[num][0]}`,
+  hi: `अनुच्छेद ${num}: ${ARTICLE_TITLES[num][1]}`,
   aliases: [`Art ${num}`, `Art. ${num}`, ...aliases],
   summary,
   minutes,
@@ -50,7 +53,7 @@ const ART = {
   a21: (p: string) =>
     article(p, "21", "Life and personal liberty", "No person shall be deprived of life or personal liberty except according to procedure established by law. Courts have read many rights into it, including privacy and dignity.", ["right to privacy", "due process"], 30),
   a32: (p: string) =>
-    article(p, "32", "Constitutional remedies", "Lets a person move the Supreme Court directly to enforce fundamental rights. The Court can issue writs such as habeas corpus and mandamus.", ["writs", "habeas corpus", "mandamus"], 30),
+    article(p, "32", "Constitutional remedies", "Lets a person move the Supreme Court directly to enforce fundamental rights. The Court can issue writs such as habeas corpus and mandamus.", ["writs", "habeas corpus", "mandamus", "రిట్లు", "रिट"], 30),
 };
 
 const UPSC_NODES: NodeSeed[] = [
@@ -58,10 +61,10 @@ const UPSC_NODES: NodeSeed[] = [
   { id: "upsc.fr", en: "Fundamental Rights (Part III)", te: "ప్రాథమిక హక్కులు", hi: "मौलिक अधिकार", aliases: ["FR", "Part III"] },
   { id: "upsc.fr.equality", en: "Right to equality", te: "సమానత్వ హక్కు", hi: "समानता का अधिकार" },
   { id: "upsc.fr.freedom", en: "Right to freedom", te: "స్వేచ్ఛా హక్కు", hi: "स्वतंत्रता का अधिकार" },
-  { id: "upsc.fr.exploitation", en: "Right against exploitation", hi: "शोषण के विरुद्ध अधिकार" },
-  { id: "upsc.fr.religion", en: "Right to freedom of religion", hi: "धार्मिक स्वतंत्रता का अधिकार" },
-  { id: "upsc.fr.culture", en: "Cultural and educational rights" },
-  { id: "upsc.fr.remedies", en: "Right to constitutional remedies" },
+  { id: "upsc.fr.exploitation", en: "Right against exploitation", te: "దోపిడీకి వ్యతిరేక హక్కు", hi: "शोषण के विरुद्ध अधिकार" },
+  { id: "upsc.fr.religion", en: "Right to freedom of religion", te: "మత స్వేచ్ఛా హక్కు", hi: "धार्मिक स्वतंत्रता का अधिकार" },
+  { id: "upsc.fr.culture", en: "Cultural and educational rights", te: "సాంస్కృతిక, విద్యా హక్కులు", hi: "सांस्कृतिक और शैक्षिक अधिकार" },
+  { id: "upsc.fr.remedies", en: "Right to constitutional remedies", te: "రాజ్యాంగ పరిహారాల హక్కు", hi: "संवैधानिक उपचारों का अधिकार" },
   ART.a14("upsc"),
   article("upsc", "15", "Prohibition of discrimination", "Bars the State from discriminating on grounds only of religion, race, caste, sex or place of birth, and allows special provisions for women, children and disadvantaged groups."),
   ART.a16("upsc"),
@@ -74,13 +77,13 @@ const UPSC_NODES: NodeSeed[] = [
   article("upsc", "22", "Protection against arrest and detention", "Provides safeguards on arrest and sets limits on preventive detention.", ["preventive detention"]),
   article("upsc", "23", "Prohibition of trafficking and forced labour", "Prohibits traffic in human beings, begar and other forms of forced labour.", ["begar"], 15),
   article("upsc", "24", "Prohibition of child labour in hazardous work", "Bars employment of children below fourteen years in factories, mines or other hazardous work.", ["child labour"], 15),
-  { id: "upsc.fr.art25-28", en: "Articles 25 to 28: Freedom of religion", aliases: ["Article 25", "secularism"], summary: "Covers freedom of conscience, management of religious affairs, taxes for promoting a religion, and religious instruction in educational institutions." },
-  { id: "upsc.fr.religious-freedom", en: "Freedom of religion (Articles 25 to 28)", aliases: ["Article 25", "secularism"], summary: "Covers freedom of conscience, management of religious affairs, taxes for promoting a religion, and religious instruction in educational institutions." },
-  { id: "upsc.fr.art29-30", en: "Articles 29 and 30: Minority and cultural rights", aliases: ["minority rights"], summary: "Protects distinct language, script and culture, and the right of minorities to run educational institutions." },
+  { id: "upsc.fr.art25-28", en: "Articles 25 to 28: Freedom of religion", te: "అధికరణలు 25 నుండి 28: మత స్వేచ్ఛ", hi: "अनुच्छेद 25 से 28: धर्म की स्वतंत्रता", aliases: ["Article 25", "secularism"], summary: "Covers freedom of conscience, management of religious affairs, taxes for promoting a religion, and religious instruction in educational institutions." },
+  { id: "upsc.fr.religious-freedom", en: "Freedom of religion (Articles 25 to 28)", te: "మత స్వేచ్ఛ (అధికరణలు 25 నుండి 28)", hi: "धर्म की स्वतंत्रता (अनुच्छेद 25 से 28)", aliases: ["Article 25", "secularism"], summary: "Covers freedom of conscience, management of religious affairs, taxes for promoting a religion, and religious instruction in educational institutions." },
+  { id: "upsc.fr.art29-30", en: "Articles 29 and 30: Minority and cultural rights", te: "అధికరణలు 29, 30: మైనారిటీ, సాంస్కృతిక హక్కులు", hi: "अनुच्छेद 29 और 30: अल्पसंख्यक और सांस्कृतिक अधिकार", aliases: ["minority rights"], summary: "Protects distinct language, script and culture, and the right of minorities to run educational institutions." },
   article("upsc", "29", "Protection of interests of minorities", "Protects any section of citizens with a distinct language, script or culture.", ["minority rights"], 15),
   article("upsc", "30", "Minority educational institutions", "Gives religious and linguistic minorities the right to establish and administer educational institutions.", ["minority rights"], 15),
   ART.a32("upsc"),
-  { id: "upsc.rights-issues", en: "Rights issues in current debates", aliases: ["rights issues"], summary: "Placeholder topic. Its scope has not been reviewed yet, so it is left out of completion counts." },
+  { id: "upsc.rights-issues", en: "Rights issues in current debates", te: "ప్రస్తుత చర్చల్లో హక్కుల అంశాలు", hi: "वर्तमान बहसों में अधिकार संबंधी मुद्दे", aliases: ["rights issues"], summary: "Placeholder topic. Its scope has not been reviewed yet, so it is left out of completion counts." },
 ];
 
 const UPSC_EXTRA_NODES: NodeSeed[] = [
@@ -111,13 +114,23 @@ const TG_NODES: NodeSeed[] = [
   ART.a19("tg"),
   ART.a21("tg"),
   ART.a32("tg"),
-  { id: "tg.state.art371d", en: "Article 371D: Special provisions for Andhra Pradesh and Telangana", te: "అధికరణ 371D", hi: "अनुच्छेद 371D: आंध्र प्रदेश और तेलंगाना के लिए विशेष प्रावधान", aliases: ["Art 371D", "local cadre"], summary: "Allows the President to provide for equitable opportunities in public employment and education across different parts of the State, including local cadres.", minutes: 30 },
-  { id: "tg.history", kind: "official_heading", en: "History and Cultural Heritage of Telangana", te: "తెలంగాణ చరిత్ర మరియు సాంస్కృతిక వారసత్వం", hi: "तेलंगाना का इतिहास और सांस्कृतिक विरासत", aliases: ["telangana history"] },
+  { id: "tg.state.art371d", en: "Article 371D: Special provisions for Andhra Pradesh and Telangana", te: "అధికరణ 371D: ఆంధ్రప్రదేశ్, తెలంగాణకు ప్రత్యేక నిబంధనలు", hi: "अनुच्छेद 371D: आंध्र प्रदेश और तेलंगाना के लिए विशेष प्रावधान", aliases: ["Art 371D", "local cadre"], summary: "Allows the President to provide for equitable opportunities in public employment and education across different parts of the State, including local cadres.", minutes: 30 },
   { id: "tg.hist.kakatiya", en: "Kakatiya dynasty and administration", te: "కాకతీయ వంశం మరియు పరిపాలన", hi: "काकतीय वंश और प्रशासन", aliases: ["kakatiya", "nayankara"], summary: "Polity, irrigation tanks, Nayankara system, and architecture under the Kakatiyas.", minutes: 25 },
   { id: "tg.hist.movement", en: "Telangana statehood movement (1948–2014)", te: "తెలంగాణ రాష్ట్ర ఉద్యమం (1948–2014)", hi: "तेलंगाना राज्य आंदोलन (1948–2014)", aliases: ["statehood", "AP Reorganisation Act"], summary: "Key phases of the Telangana movement leading to the Andhra Pradesh Reorganisation Act, 2014.", minutes: 30 },
 ];
 
 type Place = [id: string, parent: string | null, status?: "unreviewed", officialRef?: string];
+
+const sectionNodes = (sections: Section[]): NodeSeed[] =>
+  sections.flatMap((s) => [
+    ...(s.heading ? [{ id: s.id, kind: "official_heading" as const, en: s.heading.en, te: s.heading.te, hi: s.heading.hi }] : []),
+    ...s.topics.map(([id, en, te, hi]) => ({ id, en, te, hi })),
+  ]);
+const sectionPlaces = (sections: Section[]): Place[] =>
+  sections.flatMap((s) => [
+    ...(s.heading ? [[s.id, null, undefined, s.heading.ref] as Place] : []),
+    ...s.topics.map(([id]) => [id, s.id, "unreviewed"] as Place),
+  ]);
 
 const UPSC_REF = 'Prelims, General Studies Paper I: "Indian Polity and Governance - Constitution, Political System, Panchayati Raj, Public Policy, Rights Issues, etc."';
 const E = "upsc.fr.equality", F = "upsc.fr.freedom", X = "upsc.fr.exploitation", C = "upsc.fr.culture";
@@ -143,26 +156,25 @@ const UPSC_COMMON: Place[] = [
   ["upsc.econ.rbi", "upsc.economy"],
   ["upsc.env", null, undefined, 'Prelims, General Studies Paper I: "General issues on Environmental ecology, Bio-diversity and Climate Change"'],
   ["upsc.env.ramsar", "upsc.env"],
+  ...sectionPlaces(UPSC_GS1),
 ];
 
-const UPSC_SYLLABUS_URL = "https://upsc.gov.in/examinations/Civil%20Services%20%28Preliminary%29%20Examination";
-const TGPSC_SYLLABUS_URL = "https://www.tgpsc.gov.in/Syllabus";
 
 const VERSIONS: { id: string; paperId: string; label: string; sequence: number; isCurrent: boolean; sourceTitle: string; sourceUrl: string; places: Place[] }[] = [
   {
     id: "upsc-gs1-v1", paperId: "upsc-pre-gs1", label: "Demo version 1", sequence: 1, isCurrent: false,
-    sourceTitle: "UPSC Civil Services (Preliminary) Examination syllabus", sourceUrl: UPSC_SYLLABUS_URL,
+    ...UPSC_SOURCE,
     places: [...UPSC_COMMON, ["upsc.fr.art21a", F], ["upsc.fr.art25-28", "upsc.fr.religion"], ["upsc.fr.art29-30", C]],
   },
   {
     // Synthetic change set: one move, one reviewed ID change, one unresolved split.
     id: "upsc-gs1-v2", paperId: "upsc-pre-gs1", label: "Demo version 2", sequence: 2, isCurrent: true,
-    sourceTitle: "UPSC Civil Services (Preliminary) Examination syllabus", sourceUrl: UPSC_SYLLABUS_URL,
+    ...UPSC_SOURCE,
     places: [...UPSC_COMMON, ["upsc.fr.art21a", C], ["upsc.fr.religious-freedom", "upsc.fr.religion"], ["upsc.fr.art29", C], ["upsc.fr.art30", C]],
   },
   {
     id: "upsc-csat-v1", paperId: "upsc-pre-csat", label: "Demo version 1", sequence: 1, isCurrent: true,
-    sourceTitle: "UPSC Civil Services (Preliminary) Examination Paper II (CSAT) syllabus", sourceUrl: UPSC_SYLLABUS_URL,
+    ...UPSC_SOURCE,
     places: [
       ["upsc.csat.comp", null, undefined, 'Prelims, General Studies Paper II: "Comprehension"'],
       ["upsc.csat.comp.inference", "upsc.csat.comp"],
@@ -170,20 +182,21 @@ const VERSIONS: { id: string; paperId: string; label: string; sequence: number; 
       ["upsc.csat.reason.syllogism", "upsc.csat.reason"],
       ["upsc.csat.num", null, undefined, 'Prelims, General Studies Paper II: "Basic numeracy (numbers and their relations, orders of magnitude, etc. - Class X level)"'],
       ["upsc.csat.num.percent", "upsc.csat.num"],
+      ...sectionPlaces(UPSC_CSAT),
     ],
   },
   {
     id: "tg-gs-v1", paperId: "tg-g1-pre-gs", label: "Demo version 1", sequence: 1, isCurrent: true,
-    sourceTitle: "TGPSC Group I Services Preliminary Test syllabus", sourceUrl: TGPSC_SYLLABUS_URL,
+    ...TGPSC_SOURCE,
     places: [
       ["tg.polity", null, undefined, 'Preliminary Test, General Studies and Mental Ability: "Indian Constitution and Polity"'],
       ["tg.fr", "tg.polity"],
       ["tg.fr.art14", "tg.fr"], ["tg.fr.art16", "tg.fr"], ["tg.fr.art19", "tg.fr"], ["tg.fr.art21", "tg.fr"], ["tg.fr.art32", "tg.fr"],
       ["tg.state", "tg.polity"],
       ["tg.state.art371d", "tg.state"],
-      ["tg.history", null, undefined, 'Preliminary Test: "History and Cultural Heritage of Telangana"'],
-      ["tg.hist.kakatiya", "tg.history"],
-      ["tg.hist.movement", "tg.history"],
+      ...sectionPlaces(TG_GS),
+      ["tg.hist.kakatiya", "tg.society"],
+      ["tg.hist.movement", "tg.society"],
     ],
   },
 ];
@@ -192,6 +205,27 @@ const MAPPINGS = [
   { id: "m-religion", versionId: "upsc-gs1-v2", fromNodeId: "upsc.fr.art25-28", toNodeId: "upsc.fr.religious-freedom", reviewStatus: "reviewed", note: "Same scope under a new ID." },
   { id: "m-29", versionId: "upsc-gs1-v2", fromNodeId: "upsc.fr.art29-30", toNodeId: "upsc.fr.art29", reviewStatus: "unresolved", note: "One topic was split into two. A reviewer has not confirmed how earlier progress carries over." },
   { id: "m-30", versionId: "upsc-gs1-v2", fromNodeId: "upsc.fr.art29-30", toNodeId: "upsc.fr.art30", reviewStatus: "unresolved", note: "One topic was split into two. A reviewer has not confirmed how earlier progress carries over." },
+];
+
+/** "reviewed" is for the demo only. The same constitutional article is the same topic in both exams. */
+const EXAM_MAPPINGS: [a: string, b: string, relation: "shared" | "adaptation", status: "reviewed" | "unreviewed"][] = [
+  ...["art14", "art16", "art19", "art21", "art32"].map((a) => [`upsc.fr.${a}`, `tg.fr.${a}`, "shared", "reviewed"] as [string, string, "shared", "reviewed"]),
+  ["upsc.pol.making", "tg.pol.making", "shared", "unreviewed"],
+  ["upsc.pol.judiciary", "tg.pol.judiciary", "shared", "unreviewed"],
+  ["upsc.pol.local", "tg.pol.local", "adaptation", "unreviewed"],
+  ["upsc.pol.union", "tg.pol.union", "shared", "unreviewed"],
+  ["upsc.hist.gandhi", "tg.ihist.modern", "shared", "unreviewed"],
+  ["upsc.hist.mughal", "tg.ihist.medieval", "shared", "unreviewed"],
+  ["upsc.hist.vedic", "tg.ihist.ancient", "shared", "unreviewed"],
+  ["upsc.geo.landforms", "tg.geo.world", "shared", "unreviewed"],
+  ["upsc.geo.rivers", "tg.geo.india", "adaptation", "unreviewed"],
+  ["upsc.econ.banking", "tg.econ.banking", "shared", "unreviewed"],
+  ["upsc.econ.budget", "tg.econ.growth", "shared", "unreviewed"],
+  ["upsc.sci.space", "tg.sci.space", "shared", "unreviewed"],
+  ["upsc.env.pollution", "tg.env.issues", "shared", "unreviewed"],
+  ["upsc.csat.reason.syllogism", "tg.reason.logic", "shared", "unreviewed"],
+  ["upsc.csat.num.di", "tg.reason.di", "shared", "unreviewed"],
+  ["upsc.current.national", "tg.current.national", "shared", "unreviewed"],
 ];
 
 const QUESTIONS = [
@@ -302,6 +336,17 @@ const QUESTIONS = [
   },
 ];
 
+const asText = ([stem, options, explanation]: [string, string[], string]) => ({ stem, options, explanation });
+const ALL_QUESTIONS: ((typeof QUESTIONS)[number])[] = [
+  ...QUESTIONS.map((q) => {
+    const extra = EXTRA_TRANSLATIONS[q.id];
+    return { ...q, translations: { ...q.translations, ...(extra?.te && { te: asText(extra.te) }), ...(extra?.hi && { hi: asText(extra.hi) }) } } as (typeof QUESTIONS)[number];
+  }),
+  ...BANK.map((b) => ({
+    id: b.id, nodes: b.nodes, correctIndex: b.correct, ...asText(b.en), sourceRef: b.ref, translations: { te: asText(b.te), hi: asText(b.hi) },
+  })),
+];
+
 export async function seed(db: PrismaClient) {
   const exams = [
     { id: "upsc-cse-prelims", name: "UPSC CSE Prelims", sortOrder: 1 },
@@ -317,14 +362,15 @@ export async function seed(db: PrismaClient) {
   for (const p of papers) await db.paper.upsert({ where: { id: p.id }, create: p, update: p });
 
   for (const [paperId, nodes] of [
-    ["upsc-pre-gs1", [...UPSC_NODES, ...UPSC_EXTRA_NODES]],
-    ["upsc-pre-csat", UPSC_CSAT_NODES],
-    ["tg-g1-pre-gs", TG_NODES],
+    ["upsc-pre-gs1", [...UPSC_NODES, ...UPSC_EXTRA_NODES, ...sectionNodes(UPSC_GS1)]],
+    ["upsc-pre-csat", [...UPSC_CSAT_NODES, ...sectionNodes(UPSC_CSAT)]],
+    ["tg-g1-pre-gs", [...TG_NODES, ...sectionNodes(TG_GS)]],
   ] as const) {
     for (const n of nodes) {
       const data = {
         paperId, kind: n.kind ?? "editorial_topic", titleEn: n.en, titleTe: n.te ?? null, titleHi: n.hi ?? null,
-        aliases: n.aliases ?? [], summary: n.summary ?? null, minutes: n.minutes ?? 25,
+        aliases: n.aliases ?? [], summary: n.summary ?? null,
+        summaryTe: SUMMARIES[n.id.replace(/^(upsc|tg)\./, "")]?.[0] ?? null, summaryHi: SUMMARIES[n.id.replace(/^(upsc|tg)\./, "")]?.[1] ?? null, minutes: n.minutes ?? 25,
       };
       await db.syllabusNode.upsert({ where: { id: n.id }, create: { id: n.id, ...data }, update: data });
     }
@@ -332,6 +378,7 @@ export async function seed(db: PrismaClient) {
 
   for (const { places, ...v } of VERSIONS) {
     await db.syllabusVersion.upsert({ where: { id: v.id }, create: v, update: v });
+    await db.nodePlacement.deleteMany({ where: { versionId: v.id, nodeId: { notIn: places.map(([id]) => id) } } });
     for (const [i, [nodeId, parentId, status, officialRef]] of places.entries()) {
       const data = { parentId, sortOrder: i, reviewStatus: status ?? "reviewed", officialRef: officialRef ?? null };
       await db.nodePlacement.upsert({
@@ -343,7 +390,7 @@ export async function seed(db: PrismaClient) {
   }
   for (const m of MAPPINGS) await db.nodeMapping.upsert({ where: { id: m.id }, create: m, update: m });
 
-  for (const [i, { nodes, ...q }] of QUESTIONS.entries()) {
+  for (const [i, { nodes, ...q }] of ALL_QUESTIONS.entries()) {
     const data = {
       ...q, origin: "demo", sourceLabel: "TestNova demo item (not a PYQ)", keyStatus: q.keyStatus ?? "verified",
       reserved: q.reserved ?? false, translations: q.translations ?? {}, sortOrder: i,
@@ -361,20 +408,22 @@ export async function seed(db: PrismaClient) {
   for (const u of DEMO_USERS) {
     await db.user.upsert({
       where: { email: u.email },
-      create: { ...u, passwordHash: await hashPassword(DEMO_PASSWORD) },
-      update: {},
+      create: { ...u, emailVerifiedAt: new Date(), passwordHash: await hashPassword(DEMO_PASSWORD) },
+      update: { emailVerifiedAt: new Date() },
     });
   }
 
-  // M11 is not built yet. Only Asha gets this due item, and the UI labels it as a fixture.
+  // Only Asha gets a ready-made due revision, and the UI labels it as sample data.
   const asha = await db.user.findUniqueOrThrow({ where: { email: DEMO_USERS[0].email } });
-  await db.task.upsert({
-    where: { userId_source_sourceRef: { userId: asha.id, source: "revision_fixture", sourceRef: "upsc.fr.art14" } },
-    create: {
-      userId: asha.id, examId: "upsc-cse-prelims", nodeId: "upsc.fr.art14", activity: "revision",
-      source: "revision_fixture", sourceRef: "upsc.fr.art14", minutes: 10, dueAt: new Date(),
-      reason: "Sample revision item. Real scheduling arrives with module 11.",
-    },
+  await db.task.deleteMany({ where: { source: "revision_fixture" } });
+  await db.revisionItem.upsert({
+    where: { userId_nodeId: { userId: asha.id, nodeId: "upsc.fr.art14" } },
+    create: { userId: asha.id, nodeId: "upsc.fr.art14", dueAt: new Date(), isDemo: true },
     update: {},
   });
+
+  for (const [nodeA, nodeB, relation, reviewStatus] of EXAM_MAPPINGS) {
+    const data = { relation, reviewStatus };
+    await db.examMapping.upsert({ where: { nodeA_nodeB: { nodeA, nodeB } }, create: { nodeA, nodeB, ...data }, update: data });
+  }
 }

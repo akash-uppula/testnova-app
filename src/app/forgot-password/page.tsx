@@ -5,8 +5,10 @@ import { useState } from "react";
 import { api } from "@/lib/api-client";
 import { ErrorNote } from "@/components/ui";
 import { useAction } from "@/components/use-api";
+import { useText } from "@/components/language";
 
 export default function ForgotPasswordPage() {
+  const tx = useText();
   const { busy, error, run } = useAction();
   const [done, setDone] = useState<{ devUrl?: string } | null>(null);
 
@@ -23,29 +25,29 @@ export default function ForgotPasswordPage() {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4 py-10">
       <div>
         <p className="mb-6 text-xl font-semibold text-brand">TestNova</p>
-        <h1>Reset your password</h1>
+        <h1>{tx("Reset your password")}</h1>
       </div>
       {done ? (
         <div className="card space-y-3" role="status">
-          <p>If an account exists for that email, a reset link has been prepared.</p>
+          <p>{tx("If an account exists for that email, we have sent a reset link. It works for 1 hour.")}</p>
           {done.devUrl && (
             <p className="text-sm text-muted">
-              Local dev link: <Link className="link" href={done.devUrl}>Open reset page</Link>
+              {tx("Local dev link:")}{" "}<Link className="link" href={done.devUrl}>{tx("Open reset page")}</Link>
             </p>
           )}
-          <Link className="btn" href="/login">Back to sign in</Link>
+          <Link className="btn" href="/login">{tx("Back to sign in")}</Link>
         </div>
       ) : (
-        <form onSubmit={submit} className="space-y-4">
+        <form method="post" onSubmit={submit} className="space-y-4">
           <div>
-            <label className="label" htmlFor="email">Email</label>
+            <label className="label" htmlFor="email">{tx("Email")}</label>
             <input className="field" id="email" name="email" type="email" autoComplete="email" required />
           </div>
           {error && <ErrorNote message={error} />}
-          <button className="btn btn-primary w-full" disabled={busy}>{busy ? "Sending…" : "Send reset link"}</button>
+          <button className="btn btn-primary w-full" disabled={busy}>{busy ? tx("Sending…") : tx("Send reset link")}</button>
         </form>
       )}
-      <p><Link className="link" href="/login">Back to sign in</Link></p>
+      <p><Link className="link" href="/login">{tx("Back to sign in")}</Link></p>
     </main>
   );
 }

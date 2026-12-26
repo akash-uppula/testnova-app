@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createSession, findSessionUser } from "@/server/auth";
 import { db } from "@/server/db";
 import { getSettings, saveSettings } from "@/server/settings";
-import { getSyllabus, getTopic, setDone } from "@/server/syllabus";
+import { getSyllabus, getTopic, localTitle, setDone } from "@/server/syllabus";
 import { addTask, completeTask, editTask, getHome, snoozeTask } from "@/server/tasks";
 import { getResult, getTest, saveAnswer, startDiagnostic, submitTest } from "@/server/tests";
 
@@ -94,13 +94,12 @@ describe("M01 onboarding and diagnostic", () => {
     expect(await db.task.count({ where: { userId: user, source: "diagnostic" } })).toBe(1);
   });
 
-  it("offers a five question quiz for Telangana too, with a Hindi fallback label", async () => {
+  it("offers a five question quiz for Telangana too, fully in Hindi", async () => {
     await saveSettings(user, { exam_id: "tg-group1-prelims", language: "hi" });
     const { attempt_id } = await startDiagnostic(user);
     const { questions } = await getTest(user, attempt_id);
     expect(questions).toHaveLength(5);
-    expect(questions[0].fallback).toBe(false);
-    expect(questions.some((q) => q.fallback)).toBe(true);
+    expect(questions.every((q) => !q.fallback)).toBe(true);
   });
   it("uses learner level to pick the starter task, and a second quiz asks different questions", async () => {
     const repeatUser = await newUser();
@@ -111,10 +110,29 @@ describe("M01 onboarding and diagnostic", () => {
 
     const first = await takeQuiz(user, 5);
     await submitTest(user, first.attempt_id);
+    const chapters = await db.nodePlacement.findMany({ where: { versionId: { in: ["upsc-gs1-v2", "upsc-csat-v1"] } } });
+    const top = (id: string): string => { const p = chapters.find((c) => c.nodeId === id)?.parentId; return p ? top(p) : id; };
+    expect(new Set(first.items.map((i) => top(i.nodeId))).size).toBe(5); // five questions, five chapters
     const second = await startDiagnostic(user);
     const q1 = first.items.map((i) => i.questionId);
     const q2 = (await getTest(user, second.attempt_id)).questions.map((q) => q.id);
-    expect(q2).not.toEqual(q1);
+    expect(q2.length).toBeGreaterThan(0);
+    expect(q2.filter((id) => q1.includes(id))).toEqual([]);
+
+    // Keep going until the bank is empty: nothing repeats, then the app says so.
+    const asked = [...q1, ...q2];
+    await submitTest(user, second.attempt_id);
+    for (let i = 0; i < 50; i++) {
+      const next = await startDiagnostic(user).catch((e) => e);
+      if (next instanceof Error) {
+        expect(next).toMatchObject({ status: 409, code: "no_new_questions" });
+        break;
+      }
+      asked.push(...(await getTest(user, next.attempt_id)).questions.map((q) => q.id));
+      await submitTest(user, next.attempt_id);
+    }
+    expect(new Set(asked).size).toBe(asked.length);
+    await expect(startDiagnostic(user)).rejects.toMatchObject({ code: "no_new_questions" });
   });
 
   it("exposes UPSC CSAT Paper II alongside GS I", async () => {
@@ -184,14 +202,31 @@ describe("M03 syllabus", () => {
 
   it("rejects headings and leaves unreviewed topics out of the count", async () => {
     await expect(setDone(user, "upsc.fr", true)).rejects.toMatchObject({ status: 422 });
+    const { counts } = await getSyllabus(user, {});
     await setDone(user, "upsc.rights-issues", true);
-    expect((await getSyllabus(user, {})).counts).toMatchObject({ reviewed_done: 0, unreviewed_leaves: 1 });
+    expect(counts.unreviewed_leaves).toBeGreaterThan(50);
+    expect((await getSyllabus(user, {})).counts).toEqual(counts);
+  });
+
+  it("has every topic and question in Telugu and Hindi", async () => {
+    expect(await db.syllabusNode.count({ where: { OR: [{ titleTe: null }, { titleHi: null }] } })).toBe(0);
+    const shown = await db.question.findMany({ where: { keyStatus: "verified", reserved: false } });
+    const gaps = shown.filter((q) => {
+      const tr = q.translations as Record<string, { stem?: string; explanation?: string; options?: string[] } | undefined>;
+      return ["te", "hi"].some((l) => !tr[l]?.stem || !tr[l]?.explanation || tr[l]?.options?.length !== (q.options as string[]).length);
+    });
+    expect(gaps.map((q) => q.id)).toEqual([]);
+  });
+
+  it("covers every official heading of all three papers", async () => {
+    const headings = await db.nodePlacement.groupBy({ by: ["versionId"], where: { parentId: null }, _count: true });
+    expect(Object.fromEntries(headings.map((h) => [h.versionId, h._count]))).toMatchObject({ "upsc-gs1-v2": 7, "upsc-csat-v1": 6, "tg-gs-v1": 13 });
   });
 
   it("keeps IDs across languages and marks missing translations", async () => {
     await saveSettings(user, { language: "te" });
-    expect(await find("upsc.fr.art19")).toMatchObject({ title: "అధికరణ 19", fallback: false });
-    expect(await find("upsc.fr.culture")).toMatchObject({ title: "Cultural and educational rights", fallback: true });
+    expect(await find("upsc.fr.art19")).toMatchObject({ title: "అధికరణ 19: ఆరు స్వేచ్ఛలు", fallback: false });
+    expect(localTitle({ titleEn: "New topic", titleTe: null, titleHi: null }, "te")).toEqual({ title: "New topic", fallback: true });
   });
 
   it("keeps studied separate from tested", async () => {

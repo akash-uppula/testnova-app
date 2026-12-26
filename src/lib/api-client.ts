@@ -1,4 +1,4 @@
-import type { HomeResponse, SettingsResponse, SyllabusResponse, TaskItem, TestResponse, TestResult, TopicResponse } from "./types";
+import type { HomeResponse, OverlapResponse, PreviewResponse, RevisionResponse, SettingsResponse, SyllabusResponse, TaskItem, TestOptions, TestResponse, TestResult, TopicResponse } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -45,6 +45,7 @@ export const api = {
     request<{ ok: boolean; dev_reset_url?: string }>("POST", "/api/v1/auth/forgot-password", b),
   resetPassword: (b: { token: string; password: string }) => request("POST", "/api/v1/auth/reset-password", b),
   verifyEmail: (b: { token: string }) => request("POST", "/api/v1/auth/verify-email", b),
+  resendVerification: () => request<{ dev_verify_url?: string }>("POST", "/api/v1/auth/resend-verification", {}),
 
   saveSettings: (b: SettingsPatch) => request<SettingsResponse>("PATCH", `${S}/settings`, b),
   setDone: (nodeId: string, done: boolean) => request<{ done: boolean }>("PUT", `${S}/syllabus/${id(nodeId)}/done`, { done }),
@@ -55,14 +56,25 @@ export const api = {
   snoozeTask: (taskId: string, until: string | null) => request("POST", `${S}/tasks/${id(taskId)}/snooze`, { until }),
 
   startDiagnostic: () => request<{ attempt_id: string }>("POST", `${S}/tests`, { kind: "diagnostic" }),
-  answer: (testId: string, question_id: string, chosen: number | null) =>
-    request("POST", `${S}/tests/${id(testId)}/answer`, { question_id, chosen }),
+  startMock: () => request<{ attempt_id: string }>("POST", `${S}/tests`, { kind: "mock" }),
+  startPractice: (b: { node_ids: string[]; sources: string[]; count: number; minutes: number | null; accept_fewer: boolean }) =>
+    request<{ attempt_id: string }>("POST", `${S}/tests`, { kind: "practice", ...b }),
+  previewTest: (b: { node_ids: string[]; sources: string[] }) => request<PreviewResponse>("POST", `${S}/tests/preview`, b),
+  answer: (testId: string, question_id: string, chosen: number | null, marked?: boolean) =>
+    request("POST", `${S}/tests/${id(testId)}/answer`, { question_id, chosen, marked }),
   submitTest: (testId: string) => request("POST", `${S}/tests/${id(testId)}/submit`, {}),
+
+  review: (b: { item_id: string; event_id: string; remembered: boolean }) =>
+    request<{ due_at: string; streak: number }>("POST", `${S}/revision/reviews`, b),
+  snoozeRevision: (itemId: string, until: string | null) => request("POST", `${S}/revision/${id(itemId)}/snooze`, { until }),
 };
 
 export const paths = {
   settings: `${S}/settings`,
   home: `${S}/home`,
+  testOptions: `${S}/tests/options`,
+  revision: `${S}/revision/due`,
+  overlap: (target?: string) => `${S}/overlap${target ? `?target_exam_id=${id(target)}` : ""}`,
   topic: (nodeId: string) => `${S}/topics/${id(nodeId)}`,
   test: (testId: string) => `${S}/tests/${id(testId)}`,
   result: (testId: string) => `${S}/tests/${id(testId)}/result`,
@@ -72,4 +84,4 @@ export const paths = {
   },
 };
 
-export type { HomeResponse, SettingsResponse, SyllabusResponse, TestResponse, TestResult, TopicResponse };
+export type { HomeResponse, OverlapResponse, RevisionResponse, SettingsResponse, TestOptions, SyllabusResponse, TestResponse, TestResult, TopicResponse };

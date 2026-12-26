@@ -8,10 +8,12 @@ import { filterTree } from "@/lib/syllabus-tree";
 import type { SyllabusNodeDto } from "@/lib/types";
 import { ErrorNote, FallbackNote, Loading } from "./ui";
 import { useAction, useApi } from "./use-api";
+import { useText } from "./language";
 
 const CHANGE_LABEL = { moved: "Moved", remapped: "Updated topic", unresolved: "Change under review" };
 
 export function SyllabusView() {
+  const tx = useText();
   const router = useRouter();
   const params = useSearchParams();
   const pick = (k: string) => params.get(k) ?? undefined;
@@ -25,8 +27,8 @@ export function SyllabusView() {
   if (!data) {
     return (
       <div className="space-y-6">
-        <h1>Syllabus</h1>
-        {error ? <ErrorNote message={`The syllabus did not load. ${error.message}`} onRetry={reload} busy={loading} /> : <Loading label="Loading syllabus" />}
+        <h1>{tx("Syllabus")}</h1>
+        {error ? <ErrorNote message={`${tx("The syllabus did not load.")} ${error.message}`} onRetry={reload} busy={loading} /> : <Loading label={tx("Loading syllabus")} />}
       </div>
     );
   }
@@ -58,7 +60,7 @@ export function SyllabusView() {
               <details open key={query ? "search" : "all"}>
                 <summary className="min-h-11 py-2">
                   <span className={n.parent_id ? "font-medium" : "text-lg font-semibold"}>{n.title}</span>{" "}
-                  <span className="tag">{n.kind === "official_heading" ? "Official heading" : "Editorial grouping"}</span>{" "}
+                  <span className="tag">{n.kind === "official_heading" ? tx("Official heading") : tx("Editorial grouping")}</span>{" "}
                   {n.fallback && <FallbackNote />}
                   {n.official_ref && <span className="mt-1 block max-w-prose text-sm text-muted">{n.official_ref}</span>}
                 </summary>
@@ -74,65 +76,65 @@ export function SyllabusView() {
   return (
     <div className="space-y-6">
       <div>
-        <h1>Syllabus</h1>
+        <h1>{tx("Syllabus")}</h1>
         <p className="mt-2 max-w-prose">
-          <strong>{counts.reviewed_done} of {counts.reviewed_leaves}</strong> reviewed topics studied.
-          {counts.unreviewed_leaves > 0 && ` ${counts.unreviewed_leaves} unreviewed ${counts.unreviewed_leaves === 1 ? "topic is" : "topics are"} not counted.`}
-          {" "}<span className="text-muted">Studied means you have covered it. It is not a test score.</span>
+          <strong>{tx("Reviewed topics studied: {a} of {b}.", { a: counts.reviewed_done, b: counts.reviewed_leaves })}</strong>
+          {counts.unreviewed_leaves > 0 && ` ${tx("Not counted, because they are not reviewed yet: {n}.", { n: counts.unreviewed_leaves })}`}
+          {" "}<span className="text-muted">{tx("Studied means you have covered it. It is not a test score.")}</span>
         </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
-          <label className="label" htmlFor="exam">Exam</label>
+          <label className="label" htmlFor="exam">{tx("Exam")}</label>
           <select className="field" id="exam" value={exam.id} onChange={(e) => go({ exam_id: e.target.value })}>
-            {data.exams.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+            {data.exams.map((e) => <option key={e.id} value={e.id}>{tx(e.name)}</option>)}
           </select>
         </div>
         <div>
-          <label className="label" htmlFor="paper">Paper</label>
+          <label className="label" htmlFor="paper">{tx("Paper")}</label>
           <select className="field" id="paper" value={paper.id} onChange={(e) => go({ exam_id: exam.id, paper_id: e.target.value })}>
-            {exam.papers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            {exam.papers.map((p) => <option key={p.id} value={p.id}>{tx(p.name)}</option>)}
           </select>
         </div>
         <div>
-          <label className="label" htmlFor="version">Syllabus version</label>
+          <label className="label" htmlFor="version">{tx("Syllabus version")}</label>
           <select className="field" id="version" value={selected.version_id} onChange={(e) => go({ exam_id: exam.id, paper_id: paper.id, version_id: e.target.value })}>
-            {paper.versions.map((v) => <option key={v.id} value={v.id}>{v.label}{v.is_current ? " (current)" : ""}</option>)}
+            {paper.versions.map((v) => <option key={v.id} value={v.id}>{tx(v.label)}{v.is_current ? ` (${tx("current")})` : ""}</option>)}
           </select>
         </div>
       </div>
 
-      {!version.is_current && <p className="rounded-xl bg-due-tint p-4 text-due">You are viewing an older version of this syllabus.</p>}
+      {!version.is_current && <p className="rounded-xl bg-due-tint p-4 text-due">{tx("You are viewing an older version of this syllabus.")}</p>}
       {counts.unresolved > 0 && (
         <p className="rounded-xl bg-due-tint p-4 text-due">
-          {counts.unresolved} {counts.unresolved === 1 ? "topic" : "topics"} changed in this version and earlier progress could not be carried over. Look for “Change under review”.
+          {tx("Topics changed in this version whose earlier progress could not be carried over: {n}. Look for “Change under review”.", { n: counts.unresolved })}
         </p>
       )}
 
       <div>
-        <label className="label" htmlFor="search">Search topics</label>
+        <label className="label" htmlFor="search">{tx("Search topics")}</label>
         <input className="field" id="search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} aria-describedby="search-help" />
         <p id="search-help" role="status" className="mt-1.5 text-sm text-muted">
-          {query ? `${matches} ${matches === 1 ? "topic" : "topics"} found` : "Try “Article 19”, “freedom of speech” or “writs”."}
+          {query ? tx("Topics found: {n}", { n: matches }) : tx("Try “Article 19”, “freedom of speech” or “writs”.")}
         </p>
       </div>
 
-      {error && <ErrorNote message={`Could not refresh the syllabus. ${error.message}`} onRetry={reload} busy={loading} />}
-      {action.error && <ErrorNote message={`Not saved. ${action.error}`} />}
+      {error && <ErrorNote message={`${tx("Could not refresh the syllabus.")} ${error.message}`} onRetry={reload} busy={loading} />}
+      {action.error && <ErrorNote message={`${tx("Not saved.")} ${action.error}`} />}
 
-      <section aria-label="Topics" className="card">
+      <section aria-label={tx("Topics")} className="card">
         {visible.length ? branch(null) : (
           <div className="space-y-3">
-            <p>No topic matches “{query}”.</p>
-            <button type="button" className="btn" onClick={() => setQuery("")}>Clear search</button>
+            <p>{tx("No topic matches “{query}”.", { query })}</p>
+            <button type="button" className="btn" onClick={() => setQuery("")}>{tx("Clear search")}</button>
           </div>
         )}
       </section>
 
       <p className="text-sm text-muted">
-        Source: <a className="link" href={version.source_url} target="_blank" rel="noreferrer">{version.source_title}</a>. {version.label}.
-        {version.is_demo && " This is demo data covering one Polity branch. Check the official notice before relying on it."}
+        {tx("Source:")} <a className="link" href={version.source_url} target="_blank" rel="noreferrer">{version.source_title}</a>. {tx(version.label)}.
+        {version.is_demo && ` ${tx("The headings follow this document. The topics under them are ours and wait for expert review.")}`}
       </p>
     </div>
   );
@@ -141,15 +143,16 @@ export function SyllabusView() {
 function Leaf({ node: n, from, saving, disabled, onToggle }: {
   node: SyllabusNodeDto; from: string; saving: boolean; disabled: boolean; onToggle: () => void;
 }) {
+  const tx = useText();
   return (
     <div className="flex items-start gap-2 py-1">
       <label className="-m-1 flex size-11 shrink-0 cursor-pointer items-center justify-center">
-        <input type="checkbox" className="size-5" checked={saving ? !n.done : n.done} disabled={disabled} onChange={onToggle} aria-label={`Studied: ${n.title}`} />
+        <input type="checkbox" className="size-5" checked={saving ? !n.done : n.done} disabled={disabled} onChange={onToggle} aria-label={`${tx("Studied")}: ${n.title}`} />
       </label>
       <div className="min-w-0 py-1">
         <Link className="link" href={`/topics/${encodeURIComponent(n.id)}?from=${from}`}>{n.title}</Link>{" "}
-        {n.review_status === "unreviewed" && <span className="tag tag-due">Not reviewed</span>}{" "}
-        {n.change && <span className={`tag ${n.change === "unresolved" ? "tag-due" : ""}`}>{CHANGE_LABEL[n.change]}</span>}{" "}
+        {n.review_status === "unreviewed" && <span className="tag tag-due">{tx("Not reviewed")}</span>}{" "}
+        {n.change && <span className={`tag ${n.change === "unresolved" ? "tag-due" : ""}`}>{tx(CHANGE_LABEL[n.change])}</span>}{" "}
         {n.fallback && <FallbackNote />}
         {n.change_note && <p className="text-sm text-muted">{n.change_note}</p>}
       </div>

@@ -1,12 +1,19 @@
 import type { SyllabusNode } from "@prisma/client";
+import { tr } from "@/lib/i18n";
 import { ancestors, resolveDone } from "@/lib/syllabus-tree";
 import type { Language, SyllabusResponse, TopicResponse } from "@/lib/types";
 import { db } from "./db";
 import { HttpError, notFound } from "./errors";
+import { scheduleRevision } from "./revision";
 
 export function localTitle(node: Pick<SyllabusNode, "titleEn" | "titleTe" | "titleHi">, lang: Language) {
   const local = lang === "te" ? node.titleTe : lang === "hi" ? node.titleHi : node.titleEn;
   return { title: local ?? node.titleEn, fallback: !local };
+}
+
+export function localSummary(node: Pick<SyllabusNode, "summary" | "summaryTe" | "summaryHi">, lang: Language) {
+  const local = lang === "te" ? node.summaryTe : lang === "hi" ? node.summaryHi : node.summary;
+  return { summary: local ?? node.summary, summary_fallback: !!node.summary && !local };
 }
 
 export async function requireSettings(userId: string) {
@@ -104,7 +111,7 @@ export async function getSyllabus(
       search_terms: [n.node.titleEn, n.node.titleTe, n.node.titleHi, ...(n.node.aliases as string[])].filter((t): t is string => !!t),
       review_status: n.placement.reviewStatus as "reviewed" | "unreviewed",
       official_ref: n.placement.officialRef, is_leaf: n.isLeaf, done: n.done, change: n.change,
-      change_note: n.needsReview ? `${n.changeNote} You had completed the earlier topic, so check this one.` : n.changeNote,
+      change_note: n.changeNote && [n.changeNote, ...(n.needsReview ? ["You had completed the earlier topic, so check this one."] : [])].map((x) => tr(settings.language, x)).join(" "),
     })),
     counts: {
       reviewed_leaves: reviewed.length,
@@ -134,7 +141,7 @@ export async function getTopic(userId: string, nodeId: string): Promise<TopicRes
     db.attemptItem.findMany({ where: { nodeId, attempt: { userId, status: "submitted" } } }),
   ]);
   return {
-    id: n.id, ...localTitle(n.node, language), language, summary: n.node.summary, minutes: n.node.minutes,
+    id: n.id, ...localTitle(n.node, language), language, ...localSummary(n.node, language), minutes: n.node.minutes,
     breadcrumbs: ancestors(nodes, nodeId).map((a) => ({ id: a.id, title: localTitle(a.node, language).title })),
     kind: n.node.kind as "official_heading" | "editorial_topic",
     review_status: n.placement.reviewStatus as "reviewed" | "unreviewed",
@@ -152,18 +159,22 @@ export async function setDone(userId: string, nodeId: string, done: boolean) {
   if (!nodes.find((n) => n.id === nodeId)?.isLeaf) {
     throw new HttpError(422, "not_a_topic", "Headings cannot be marked as studied. Choose a topic inside this one.");
   }
-  await db.$transaction([
-    db.nodeCompletion.upsert({
+  await db.$transaction(async (tx) => {
+    await tx.nodeCompletion.upsert({
       where: { userId_nodeId: { userId, nodeId } },
       create: { userId, nodeId, done },
       update: { done },
-    }),
-    ...(done
-      ? [db.task.updateMany({
-          where: { userId, nodeId, activity: "study", status: "pending" },
-          data: { status: "done", completedAt: new Date() },
-        })]
-      : []),
-  ]);
+    });
+    if (done) {
+      await tx.task.updateMany({
+        where: { userId, nodeId, activity: "study", status: "pending" },
+        data: { status: "done", completedAt: new Date() },
+      });
+      await scheduleRevision(tx, userId, nodeId, false);
+    } else {
+      // Undoing a tick also removes a revision that was never used.
+      await tx.revisionItem.deleteMany({ where: { userId, nodeId, streak: 0, events: { none: {} } } });
+    }
+  });
   return { done };
 }

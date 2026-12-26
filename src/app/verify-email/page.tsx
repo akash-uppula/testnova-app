@@ -5,8 +5,10 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { ErrorNote, Loading } from "@/components/ui";
+import { useText } from "@/components/language";
 
 function VerifyInner() {
+  const tx = useText();
   const token = useSearchParams().get("token") ?? "";
   const [status, setStatus] = useState<"loading" | "ok" | "error">(token ? "loading" : "error");
   const [message, setMessage] = useState(token ? "" : "Verification link is missing.");
@@ -26,16 +28,16 @@ function VerifyInner() {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4 py-10">
       <div>
         <p className="mb-6 text-xl font-semibold text-brand">TestNova</p>
-        <h1>Email verification</h1>
+        <h1>{tx("Email verification")}</h1>
       </div>
-      {status === "loading" && <Loading label="Verifying email" />}
+      {status === "loading" && <Loading label={tx("Verifying email")} />}
       {status === "ok" && (
         <div className="card space-y-3" role="status">
-          <p>Your email address is verified.</p>
-          <Link className="btn btn-primary" href="/today">Continue to Today</Link>
+          <p>{tx("Your email address is verified.")}</p>
+          <Link className="btn btn-primary" href="/today">{tx("Continue to Today")}</Link>
         </div>
       )}
-      {status === "error" && <ErrorNote message={message} />}
+      {status === "error" && <ErrorNote message={tx(message)} />}
     </main>
   );
 }

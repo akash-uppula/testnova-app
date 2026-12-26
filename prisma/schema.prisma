@@ -15,8 +15,6 @@ model User {
   name                String
   passwordHash        String
   emailVerifiedAt     DateTime?
-  failedLoginAttempts Int                      @default(0)
-  lockedUntil         DateTime?
   createdAt           DateTime                 @default(now())
   sessions            Session[]
   settings            Settings?
@@ -25,6 +23,15 @@ model User {
   completions         NodeCompletion[]
   resetTokens         PasswordResetToken[]
   verifyTokens        EmailVerificationToken[]
+  revisions           RevisionItem[]
+  revisionEvents      RevisionEvent[]
+}
+
+/// Wrong passwords per email address, whether or not an account exists.
+model LoginThrottle {
+  id          String    @id // SHA-256 of the email
+  failures    Int       @default(0)
+  lockedUntil DateTime?
 }
 
 model PasswordResetToken {
@@ -119,6 +126,8 @@ model SyllabusNode {
   titleHi     String?
   aliases     Json            
   summary     String?
+  summaryTe   String?
+  summaryHi   String?
   minutes     Int              @default(25)
   paper       Paper            @relation(fields: [paperId], references: [id])
   placements  NodePlacement[]  @relation("node")
@@ -128,6 +137,21 @@ model SyllabusNode {
   questions   QuestionNode[]
   mappedFrom  NodeMapping[]    @relation("from")
   mappedTo    NodeMapping[]    @relation("to")
+  overlapA    ExamMapping[]    @relation("a")
+  overlapB    ExamMapping[]    @relation("b")
+  revisions   RevisionItem[]
+}
+
+/// Links topics of two different exams (M04). Only reviewed rows count towards a percentage.
+model ExamMapping {
+  nodeA        String
+  nodeB        String
+  relation     String // shared | adaptation
+  reviewStatus String // reviewed | unreviewed
+  a            SyllabusNode @relation("a", fields: [nodeA], references: [id])
+  b            SyllabusNode @relation("b", fields: [nodeB], references: [id])
+
+  @@id([nodeA, nodeB])
 }
 
 /// Where a topic sits in one syllabus version.
@@ -203,10 +227,14 @@ model Attempt {
   id          String        @id @default(cuid())
   userId      String
   examId      String
-  kind        String // diagnostic
+  kind        String // diagnostic | practice | mock
   status      String        @default("in_progress") // in_progress | submitted
   /// Set while open, null once submitted. Uniqueness prevents duplicate starts.
   openKey     String?       @unique
+  /// Set for timed tests. The server closes the attempt at this time.
+  deadlineAt  DateTime?
+  marksRight  Float?
+  marksWrong  Float?
   correct     Int?
   wrong       Int?
   blank       Int?
@@ -228,10 +256,45 @@ model AttemptItem {
   correctIndex Int
   keyVersion   Int
   chosen       Int?
+  marked       Boolean  @default(false)
   attempt      Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
   question     Question @relation(fields: [questionId], references: [id])
 
   @@id([attemptId, questionId])
+}
+
+// ---------- Revision (M11) ----------
+
+/// One row per learner and topic, so the same topic is never scheduled twice.
+model RevisionItem {
+  id           String          @id @default(cuid())
+  userId       String
+  nodeId       String
+  streak       Int             @default(0)
+  dueAt        DateTime
+  snoozedUntil DateTime?
+  isDemo       Boolean         @default(false)
+  createdAt    DateTime        @default(now())
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  node         SyllabusNode    @relation(fields: [nodeId], references: [id])
+  events       RevisionEvent[]
+
+  @@unique([userId, nodeId])
+  @@index([userId, dueAt])
+}
+
+model RevisionEvent {
+  userId     String
+  eventId    String
+  itemId     String
+  remembered Boolean
+  createdAt  DateTime     @default(now())
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item       RevisionItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  /// Replaying an answer cannot move the schedule twice.
+  @@id([userId, eventId])
+  @@index([userId, createdAt])
 }
 
 // ---------- Tasks shown by M02 ----------
@@ -242,7 +305,7 @@ model Task {
   examId       String
   nodeId       String
   activity     String // study | revision
-  source       String // starter | diagnostic | planned | revision_fixture
+  source       String // starter | diagnostic | planned
   sourceRef    String
   minutes      Int
   reason       String

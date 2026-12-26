@@ -1,38 +1,16 @@
+import { MESSAGES } from "./messages";
 import type { Language } from "./types";
 
-const UI = {
-  en: {
-    today: "Today",
-    syllabus: "Syllabus",
-    settings: "Settings",
-    signOut: "Sign out",
-    start: "Start",
-    resume: "Resume",
-    change: "Change",
-    snooze: "Snooze",
-  },
-  hi: {
-    today: "आज",
-    syllabus: "पाठ्यक्रम",
-    settings: "सेटिंग्स",
-    signOut: "साइन आउट",
-    start: "शुरू करें",
-    resume: "जारी रखें",
-    change: "बदलें",
-    snooze: "बाद में करें",
-  },
-  te: {
-    today: "ఈరోజు",
-    syllabus: "సిలబస్",
-    settings: "సెట్టింగ్స్",
-    signOut: "సైన్ అవుట్",
-    start: "ప్రారంభించండి",
-    resume: "కొనసాగించండి",
-    change: "మార్చండి",
-    snooze: "వాయిదా వేయండి",
-  },
-} as const;
+/** Translates an English text. Unknown texts stay in English rather than disappearing. */
+export function tr(lang: Language | undefined, text: string, vars: Record<string, string | number> = {}) {
+  const found = lang && lang !== "en" ? MESSAGES[text]?.[lang === "te" ? 0 : 1] : undefined;
+  return (found ?? text).replace(/\{(\w+)\}/g, (all, k: string) => String(vars[k] ?? all));
+}
 
-export function t(lang: Language | undefined, key: keyof (typeof UI)["en"]) {
-  return UI[lang ?? "en"][key];
+const MISSED = /^You missed (\d+) of (\d+)(?: questions?)? on this topic in your starting quiz\.$/;
+
+/** Reasons are stored in English, so they follow the learner when the language changes. */
+export function trReason(lang: Language, reason: string) {
+  const m = MISSED.exec(reason);
+  return m ? tr(lang, "You missed {a} of {b} on this topic in your starting quiz.", { a: m[1], b: m[2] }) : tr(lang, reason);
 }

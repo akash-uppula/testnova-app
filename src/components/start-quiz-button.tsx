@@ -3,8 +3,10 @@
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api-client";
 import { useAction } from "./use-api";
+import { useText } from "./language";
 
 export function StartQuizButton({ label, from, primary }: { label: string; from: string; primary?: boolean }) {
+  const tx = useText();
   const router = useRouter();
   const { busy, error, run } = useAction();
   return (
@@ -16,7 +18,7 @@ export function StartQuizButton({ label, from, primary }: { label: string; from:
           router.push(`/diagnostic/${attempt_id}?from=${encodeURIComponent(from)}`);
         })}
       >
-        {busy ? "Opening…" : label}
+        {busy ? tx("Opening…") : label}
       </button>
       {error && <p role="alert" className="mt-2 text-danger">{error}</p>}
     </div>

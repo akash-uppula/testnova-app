@@ -1,4 +1,4 @@
-/** The only place attempts are scored. M09 will add marking rules here. */
+/** The only place attempts are scored. */
 export type ScorableItem = { nodeId: string; chosen: number | null; correctIndex: number };
 export type Tally = { correct: number; wrong: number; blank: number; total: number };
 
@@ -17,3 +17,6 @@ export function tallyByNode(items: ScorableItem[]): (Tally & { nodeId: string })
   for (const i of items) groups.set(i.nodeId, [...(groups.get(i.nodeId) ?? []), i]);
   return [...groups].map(([nodeId, group]) => ({ nodeId, ...tally(group) }));
 }
+
+/** Blank answers score zero. */
+export const marksFor = (t: Tally, rule: { right: number; wrong: number }) => t.correct * rule.right - t.wrong * rule.wrong;

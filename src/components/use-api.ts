@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
+import { useText } from "./language";
 
 type State<T> = { path: string; data: T | null; error: ApiError | null; loading: boolean; fetchedAt: number };
 
 /** Loads one GET endpoint. A failed refresh keeps the last data and reports the error beside it. */
 export function useApi<T>(path: string) {
+  const tx = useText();
   const [state, setState] = useState<State<T>>({ path, data: null, error: null, loading: true, fetchedAt: 0 });
   const [tick, setTick] = useState(0);
 
@@ -36,7 +38,7 @@ export function useApi<T>(path: string) {
   const current = state.path === path;
   return {
     data: current ? state.data : null,
-    error: current ? state.error : null,
+    error: current && state.error ? new ApiError(tx(state.error.message), state.error.status) : null,
     loading: !current || state.loading,
     fetchedAt: state.fetchedAt,
     reload,
@@ -45,6 +47,7 @@ export function useApi<T>(path: string) {
 
 /** Runs a write, tracking its busy and error state. Resolves to false when it fails. */
 export function useAction() {
+  const tx = useText();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const run = useCallback(async (work: () => Promise<unknown>) => {
@@ -54,12 +57,13 @@ export function useAction() {
       await work();
       return true;
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) window.location.assign("/login");
+      // On the sign-in page a 401 means a wrong password, and reloading would hide the message.
+      if (e instanceof ApiError && e.status === 401 && window.location.pathname !== "/login") window.location.assign("/login");
       setError(e instanceof ApiError ? e.message : "Something went wrong. Try again.");
       return false;
     } finally {
       setBusy(false);
     }
   }, []);
-  return { busy, error, run };
+  return { busy, error: error && tx(error), run };
 }

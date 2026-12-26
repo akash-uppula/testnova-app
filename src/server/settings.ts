@@ -77,7 +77,7 @@ export async function saveSettings(userId: string, patch: z.infer<typeof setting
   const reasonByLevel: Record<Level, string> = {
     beginner: "A foundational first topic for your exam. You can change it.",
     some_preparation: "A core applied topic suited to learners with some preparation. You can change it.",
-    repeat_attempt: "A high-yield topic often tested in repeat attempts. You can change it.",
+    repeat_attempt: "A more demanding topic for a repeat attempt. You can change it.",
   };
   const first =
     suffixByLevel[next.level].map((s) => leaves.find((n) => n.id.endsWith(s))).find(Boolean) ??

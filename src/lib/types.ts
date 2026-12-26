@@ -49,6 +49,8 @@ export type HomeResponse = {
   exam: Option;
   daily_goal_minutes: number;
   planned_minutes: number;
+  done_minutes: number;
+  language: Language;
   items: TaskItem[];
   snoozed: TaskItem[];
   practice: { title: string; description: string } | null;
@@ -85,6 +87,7 @@ export type TopicResponse = {
   fallback: boolean;
   language: Language;
   summary: string | null;
+  summary_fallback: boolean;
   minutes: number;
   breadcrumbs: { id: string; title: string }[];
   kind: "official_heading" | "editorial_topic";
@@ -97,8 +100,49 @@ export type TopicResponse = {
   pending_tasks: { id: string; activity: "study" | "revision"; minutes: number }[];
 };
 
+export type TestKind = "diagnostic" | "practice" | "mock";
+export type Marking = { right: number; wrong: number };
+
+export type TestOptions = {
+  exam: Option;
+  topics: { node_id: string; title: string; chapter: string; available: number }[];
+  sources: string[];
+  available: number;
+  mock: { questions: number; minutes: number; marks_right: number; marks_wrong: number };
+  open: { id: string; title: string }[];
+};
+export type PreviewResponse = { available: number };
+
+export type RevisionDto = {
+  id: string; node_id: string; title: string; summary: string | null; due_at: string; streak: number;
+  is_demo: boolean; snoozed_until: string | null;
+};
+export type RevisionResponse = {
+  overdue: RevisionDto[]; today: RevisionDto[]; upcoming: RevisionDto[]; snoozed: RevisionDto[];
+  left_today: number; daily_limit: number;
+};
+
+export type OverlapResponse = {
+  source: Option;
+  target: Option | null;
+  exams: Option[];
+  branches: {
+    id: string; title: string;
+    /** Null until every topic in the branch is reviewed. */
+    shared_percent: number | null;
+    topics: {
+      node_id: string; title: string; group: "shared" | "adaptation" | "target_only" | "unreviewed";
+      matches: { node_id: string; title: string }[]; evidence: "studied" | "tested" | "unknown";
+    }[];
+  }[];
+};
+
 export type TestResponse = {
   id: string;
+  kind: TestKind;
+  title: string;
+  marking: Marking | null;
+  seconds_left: number | null;
   exam: Option;
   status: "in_progress" | "submitted";
   language: Language;
@@ -109,11 +153,17 @@ export type TestResponse = {
     fallback: boolean;
     source_label: string;
     chosen: number | null;
+    marked: boolean;
   }[];
 };
 
 export type TestResult = {
   id: string;
+  language: Language;
+  kind: TestKind;
+  title: string;
+  timed_out: boolean;
+  marks: (Marking & { score: number; max: number }) | null;
   exam: Option;
   score: { correct: number; wrong: number; blank: number; total: number };
   topics: { node_id: string; title: string; asked: number; correct: number; wrong: number; blank: number }[];

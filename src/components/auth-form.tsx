@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { api } from "@/lib/api-client";
 import { useAction } from "./use-api";
+import { LanguagePicker, useText } from "./language";
 import { ErrorNote } from "./ui";
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
+  const tx = useText();
   const { busy, error, run } = useAction();
   const signup = mode === "signup";
 
@@ -22,40 +24,40 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4 py-10">
       <div>
-        <p className="mb-6 text-xl font-semibold text-brand">TestNova</p>
-        <h1>{signup ? "Create your account" : "Sign in"}</h1>
+        <div className="mb-6 flex items-center justify-between"><p className="text-xl font-semibold text-brand">TestNova</p><LanguagePicker /></div>
+        <h1>{signup ? tx("Create your account") : tx("Sign in")}</h1>
       </div>
-      <form onSubmit={submit} className="space-y-4">
+      <form method="post" onSubmit={submit} className="space-y-4">
         {signup && (
           <div>
-            <label className="label" htmlFor="name">Name</label>
+            <label className="label" htmlFor="name">{tx("Name")}</label>
             <input className="field" id="name" name="name" autoComplete="name" required maxLength={80} />
           </div>
         )}
         <div>
-          <label className="label" htmlFor="email">Email</label>
+          <label className="label" htmlFor="email">{tx("Email")}</label>
           <input className="field" id="email" name="email" type="email" autoComplete="email" required />
         </div>
         <div>
-          <label className="label" htmlFor="password">Password</label>
+          <label className="label" htmlFor="password">{tx("Password")}</label>
           <input
             className="field" id="password" name="password" type="password" required
             minLength={signup ? 8 : undefined} autoComplete={signup ? "new-password" : "current-password"}
             aria-describedby={signup ? "password-help" : undefined}
           />
-          {signup && <p id="password-help" className="mt-1.5 text-sm text-muted">At least 8 characters.</p>}
+          {signup && <p id="password-help" className="mt-1.5 text-sm text-muted">{tx("At least 8 characters.")}</p>}
         </div>
         {error && <ErrorNote message={error} />}
         <button className="btn btn-primary w-full" disabled={busy}>
-          {signup ? (busy ? "Creating account…" : "Create account") : busy ? "Signing in…" : "Sign in"}
+          {signup ? (busy ? tx("Creating account…") : tx("Create account")) : busy ? tx("Signing in…") : tx("Sign in")}
         </button>
       </form>
       <p className="flex flex-wrap items-center justify-between gap-2">
         <span>
-          {signup ? "Already have an account? " : "New to TestNova? "}
-          <Link className="link" href={signup ? "/login" : "/signup"}>{signup ? "Sign in" : "Create an account"}</Link>
+          {signup ? tx("Already have an account?") + " " : tx("New to TestNova?") + " "}
+          <Link className="link" href={signup ? "/login" : "/signup"}>{signup ? tx("Sign in") : tx("Create an account")}</Link>
         </span>
-        {!signup && <Link className="link" href="/forgot-password">Forgot password?</Link>}
+        {!signup && <Link className="link" href="/forgot-password">{tx("Forgot password?")}</Link>}
       </p>
     </main>
   );

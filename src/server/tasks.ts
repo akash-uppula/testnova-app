@@ -1,10 +1,14 @@
 import type { Prisma, SyllabusNode, Task } from "@prisma/client";
 import { z } from "zod";
+import { tr, trReason } from "@/lib/i18n";
 import { mergeAndPrioritise } from "@/lib/plan";
+import { startOfDay } from "@/lib/revision";
 import type { HomeResponse, Language, TaskItem } from "@/lib/types";
 import { db } from "./db";
 import { HttpError, notFound } from "./errors";
+import { checkSnooze, revisionForHome } from "./revision";
 import { currentNodes, localTitle, requireSettings } from "./syllabus";
+import { closeExpired, testTitle } from "./tests";
 
 export const taskSchema = z.object({
   node_id: z.string().min(1, "Choose a topic."),
@@ -21,12 +25,12 @@ export function toTaskItem(task: Task & { node: SyllabusNode }, lang: Language):
     title: localTitle(task.node, lang).title,
     node_id: task.nodeId,
     minutes: task.minutes,
-    reason: task.reason,
+    reason: trReason(lang, task.reason),
     due_at: task.dueAt?.toISOString() ?? null,
     snoozed_until: task.snoozedUntil?.toISOString() ?? null,
     created_at: task.createdAt.toISOString(),
     destination: `/topics/${encodeURIComponent(task.nodeId)}?from=/today`,
-    is_fixture: task.source.endsWith("_fixture"),
+    is_fixture: false,
     editable: task.activity === "study",
   };
 }
@@ -34,34 +38,44 @@ export function toTaskItem(task: Task & { node: SyllabusNode }, lang: Language):
 export async function getHome(userId: string, now = new Date()): Promise<HomeResponse> {
   const settings = await requireSettings(userId);
   const { examId, language } = settings;
-  const [tasks, openAttempts, submitted] = await Promise.all([
+  await closeExpired(userId, now);
+  const [tasks, openAttempts, submitted, finished, revision] = await Promise.all([
     db.task.findMany({ where: { userId, examId, status: "pending" }, include: { node: true } }),
     db.attempt.findMany({ where: { userId, examId, status: "in_progress" }, include: { items: true } }),
-    db.attempt.count({ where: { userId, examId, status: "submitted" } }),
+    db.attempt.count({ where: { userId, examId, status: "submitted", kind: "diagnostic" } }),
+    db.task.aggregate({ where: { userId, examId, status: "done", completedAt: { gte: startOfDay(now) } }, _sum: { minutes: true } }),
+    revisionForHome(userId, examId, language, now),
   ]);
 
   const attempts = openAttempts.map((a): TaskItem => {
     const left = a.items.filter((i) => i.chosen === null).length;
+    const minutes = a.deadlineAt ? Math.ceil((a.deadlineAt.getTime() - now.getTime()) / 60_000) : left;
     return {
-      key: `attempt:${a.id}`, id: a.id, source: "attempt", activity: "attempt", title: "Finish your starting quiz",
-      node_id: null, minutes: Math.max(1, left), due_at: null, snoozed_until: null, created_at: a.createdAt.toISOString(),
-      reason: left ? `${a.items.length - left} of ${a.items.length} answers are saved. Pick up where you stopped.` : "All answers are saved. Submit to see your result.",
-      destination: `/diagnostic/${a.id}?from=/today`, is_fixture: false, editable: false,
+      key: `attempt:${a.id}`, id: a.id, source: "attempt", activity: "attempt", title: testTitle(a.kind, language),
+      node_id: null, minutes: Math.max(1, minutes), due_at: null, snoozed_until: null, created_at: a.createdAt.toISOString(),
+      reason: a.deadlineAt
+        ? tr(language, "The timer is running. {m} min left.", { m: Math.max(1, minutes) })
+        : left
+          ? tr(language, "{a} of {b} answers are saved. Pick up where you stopped.", { a: a.items.length - left, b: a.items.length })
+          : tr(language, "All answers are saved. Submit to see your result."),
+      destination: `/${a.kind === "diagnostic" ? "diagnostic" : "tests"}/${a.id}?from=/today`, is_fixture: false, editable: false,
     };
   });
 
   const isSnoozed = (t: Task) => !!t.snoozedUntil && t.snoozedUntil > now;
-  const items = mergeAndPrioritise([...attempts, ...tasks.filter((t) => !isSnoozed(t)).map((t) => toTaskItem(t, language))], now);
+  const items = mergeAndPrioritise([...attempts, ...revision.open, ...tasks.filter((t) => !isSnoozed(t)).map((t) => toTaskItem(t, language))], now);
   return {
     generated_at: now.toISOString(),
     exam: { id: settings.exam.id, name: settings.exam.name },
     daily_goal_minutes: Math.round(settings.dailyGoalHours * 60),
     planned_minutes: items.reduce((sum, i) => sum + i.minutes, 0),
+    done_minutes: finished._sum.minutes ?? 0,
+    language,
     items,
-    snoozed: tasks.filter(isSnoozed).map((t) => toTaskItem(t, language)),
-    practice: openAttempts.length || submitted ? null : {
-      title: "Starting quiz",
-      description: "Five short questions to see what you already know. No time limit.",
+    snoozed: [...revision.snoozed, ...tasks.filter(isSnoozed).map((t) => toTaskItem(t, language))],
+    practice: openAttempts.some((a) => a.kind === "diagnostic") || submitted ? null : {
+      title: tr(language, "Starting quiz"),
+      description: tr(language, "Five short questions to see what you already know. No time limit."),
     },
   };
 }
@@ -121,10 +135,7 @@ export async function completeTask(userId: string, id: string) {
 export async function snoozeTask(userId: string, id: string, until: string | null, now = new Date()) {
   const task = await ownPendingTask(userId, id);
   if (task.status !== "pending") throw new HttpError(409, "not_pending", "This task is already finished.");
-  const date = until ? new Date(until) : null;
-  if (date && (date <= now || date.getTime() - now.getTime() > 30 * 86_400_000)) {
-    throw new HttpError(422, "bad_snooze", "Choose a time within the next 30 days.");
-  }
+  const date = checkSnooze(until, now);
   await db.task.update({ where: { id }, data: { snoozedUntil: date } });
   return { snoozed_until: until };
 }
@@ -144,5 +155,10 @@ export async function ensureStarterTask(
       userId, examId, nodeId, activity: "study", source: "starter", sourceRef: examId, minutes, reason,
     },
     update: {},
+  });
+  // A new level moves the starter along, unless the learner edited or finished it.
+  await tx.task.updateMany({
+    where: { userId, source: "starter", sourceRef: examId, status: "pending", edited: false },
+    data: { nodeId, minutes, reason },
   });
 }
