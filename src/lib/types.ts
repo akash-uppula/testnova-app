@@ -122,19 +122,125 @@ export type RevisionResponse = {
   left_today: number; daily_limit: number;
 };
 
+export type OverlapSummaryDto = {
+  target_leaves: number;
+  reviewed_leaves: number;
+  shared: number;
+  needs_adaptation: number;
+  target_only: number;
+  unreviewed: number;
+  review_complete: boolean;
+  overlap_percent: number | null;
+};
+
+export type OverlapTopicDto = {
+  node_id: string;
+  title: string;
+  breadcrumbs: string[];
+  search_terms: string[];
+  group: "shared" | "adaptation" | "target_only" | "unreviewed";
+  matches: { node_id: string; title: string }[];
+  evidence: "studied" | "tested" | "unknown";
+  studied: boolean;
+  assessed: boolean;
+  verified_questions: number;
+};
+
+export type OverlapExamDto = Option & {
+  papers: (Option & { versions: { id: string; label: string; is_current: boolean }[] })[];
+};
+
 export type OverlapResponse = {
+  data_kind: "synthetic_fixture";
+  mapping_version: string;
   source: Option;
   target: Option | null;
-  exams: Option[];
+  exams: OverlapExamDto[];
+  selected: {
+    source_exam_id: string;
+    source_paper_id: string | null;
+    source_version_id: string | null;
+    source_version_label: string | null;
+    target_exam_id: string | null;
+    target_paper_id: string | null;
+    target_version_id: string | null;
+    target_version_label: string | null;
+    scope_node_id: string | null;
+  };
+  summary: OverlapSummaryDto;
+  student_transfer: {
+    shared_studied: number;
+    shared_assessed: number;
+    remaining_target_leaves: number;
+    has_unreviewed: boolean;
+  };
   branches: {
-    id: string; title: string;
+    id: string;
+    title: string;
     /** Null until every topic in the branch is reviewed. */
     shared_percent: number | null;
-    topics: {
-      node_id: string; title: string; group: "shared" | "adaptation" | "target_only" | "unreviewed";
-      matches: { node_id: string; title: string }[]; evidence: "studied" | "tested" | "unknown";
-    }[];
+    counts: OverlapSummaryDto;
+    topics: OverlapTopicDto[];
   }[];
+};
+
+export type OverlapEvidenceResponse = {
+  data_kind: "synthetic_fixture";
+  node_id: string;
+  title: string;
+  group: "shared" | "adaptation" | "target_only" | "unreviewed";
+  review_status: "reviewed" | "unreviewed";
+  mapping_version: string;
+  source_version: string | null;
+  target_version: string | null;
+  is_demo: boolean;
+  records: {
+    source_node_id: string;
+    source_title: string;
+    relation: "shared" | "adaptation";
+    review_status: "reviewed" | "unreviewed";
+    rationale: string | null;
+    source_locator: string | null;
+    target_locator: string | null;
+    reviewed_by: string | null;
+    reviewed_at: string | null;
+    is_demo: boolean;
+  }[];
+  questions: {
+    id: string;
+    stem: string;
+    source_label: string;
+    source_ref: string;
+    key_status: string;
+    origin: string;
+  }[];
+  practice_node_ids: string[];
+};
+
+export type OverlapGapItemDto = {
+  node_id: string;
+  title: string;
+  branch_title: string;
+  group: "shared" | "adaptation" | "target_only" | "unreviewed";
+  minutes: number;
+  action_kind: "learn" | "adapt" | "target_only" | "review_pending";
+  already_planned: boolean;
+};
+
+export type OverlapGapsResponse = {
+  data_kind: "synthetic_fixture";
+  remaining_count: number;
+  has_unreviewed: boolean;
+  items: OverlapGapItemDto[];
+};
+
+export type OverlapPlanPreviewResponse = {
+  confirmed: boolean;
+  primary_plan_unchanged: boolean;
+  total_minutes: number;
+  added: number;
+  skipped: number;
+  items: { node_id: string; title: string; minutes: number; already_planned: boolean }[];
 };
 
 export type TestResponse = {

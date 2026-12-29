@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
-import { sharedPercent, type OverlapMap } from "@/lib/overlap";
+import { sharedPercent, summarizeOverlap, type OverlapMap } from "@/lib/overlap";
 import { bucket, nextReview, startOfDay } from "@/lib/revision";
 import { marksFor } from "@/lib/scoring";
 import { checkPassword, requestPasswordReset, resetPassword } from "@/server/auth";
 import { db } from "@/server/db";
-import { getOverlap } from "@/server/overlap";
+import { getOverlap, getOverlapEvidence, getOverlapGaps, previewOverlapPlan } from "@/server/overlap";
 import { hashPassword } from "@/server/password";
 import { getRevision, reviewItem, snoozeRevision } from "@/server/revision";
 import { saveSettings } from "@/server/settings";
@@ -140,13 +140,30 @@ describe("M11 revision", () => {
 describe("M04 comparison", () => {
   it("counts distinct shared topics only when the whole branch is reviewed", () => {
     const leaves = ["a", "b", "c", "d", "e"].map((id) => ({ id, reviewed: true }));
-    const map = (targetId: string, sourceId: string): OverlapMap => ({ sourceId, targetId, relation: "shared", reviewed: true });
-    const maps = [map("a", "1"), map("a", "2"), map("b", "3"), map("c", "4")];
+    const map = (targetId: string, sourceId: string, relation: "shared" | "adaptation" = "shared"): OverlapMap => ({
+      sourceId,
+      targetId,
+      relation,
+      reviewed: true,
+    });
+    // 3 shared (a has duplicate links), 1 adaptation (d), 1 target-only (e) -> 60%
+    const maps = [map("a", "1"), map("a", "2"), map("b", "3"), map("c", "4"), map("d", "5", "adaptation")];
     expect(sharedPercent(leaves, maps)).toBe(60);
+    expect(summarizeOverlap(leaves, maps)).toEqual({
+      target_leaves: 5,
+      reviewed_leaves: 5,
+      shared: 3,
+      needs_adaptation: 1,
+      target_only: 1,
+      unreviewed: 0,
+      review_complete: true,
+      overlap_percent: 60,
+    });
+    expect(sharedPercent([], maps)).toBeNull();
     expect(sharedPercent([...leaves.slice(1), { id: "a", reviewed: false }], maps)).toBeNull();
   });
 
-  it("uses the second exam, and shows Unknown without evidence", async () => {
+  it("uses the second exam, shows Unknown without evidence, and supports evidence, gaps and plan preview", async () => {
     expect((await getOverlap(user)).target).toBeNull();
     await saveSettings(user, { secondary_exam_id: "tg-group1-prelims" });
     await setDone(user, "upsc.fr.art19", true);
@@ -158,6 +175,28 @@ describe("M04 comparison", () => {
     expect(r.branches.find((b) => b.id === "tg.state")).toMatchObject({ shared_percent: 0, topics: [{ group: "target_only" }] });
     expect(r.branches.find((b) => b.id === "tg.geography")?.shared_percent).toBeNull();
     expect(JSON.stringify(r)).not.toMatch(/eligible|exam-ready/i);
+
+    // Evidence endpoint returns versioned mapping records & only verified questions
+    const ev = await getOverlapEvidence(user, "tg.fr.art19", { target_exam_id: "tg-group1-prelims" });
+    expect(ev.group).toBe("shared");
+    expect(ev.records.length).toBeGreaterThan(0);
+    expect(ev.records[0].source_locator).toContain("DEMO-SRC");
+    expect(ev.questions.every((q) => q.key_status === "verified")).toBe(true);
+
+    // Gaps endpoint excludes already-studied shared topic (tg.fr.art19)
+    const gaps = await getOverlapGaps(user, { target_exam_id: "tg-group1-prelims", node_id: "tg.fr" });
+    expect(gaps.items.some((i) => i.node_id === "tg.fr.art19")).toBe(false);
+    expect(gaps.items.some((i) => i.node_id === "tg.fr.art14")).toBe(true);
+
+    // Plan preview: confirm=false writes nothing; confirm=true adds planned task without changing primary exam
+    const beforeTasks = (await getHome(user)).items.length;
+    const preview = await previewOverlapPlan(user, { node_ids: ["tg.fr.art14"], confirm: false });
+    expect(preview).toMatchObject({ confirmed: false, primary_plan_unchanged: true, added: 0 });
+    expect((await getHome(user)).items.length).toBe(beforeTasks);
+
+    const confirmed = await previewOverlapPlan(user, { node_ids: ["tg.fr.art14"], confirm: true });
+    expect(confirmed).toMatchObject({ confirmed: true, primary_plan_unchanged: true, added: 1 });
+    expect((await getHome(user)).items.some((i) => i.node_id === "tg.fr.art14")).toBe(true);
   });
 });
 

@@ -144,12 +144,19 @@ model SyllabusNode {
 
 /// Links topics of two different exams (M04). Only reviewed rows count towards a percentage.
 model ExamMapping {
-  nodeA        String
-  nodeB        String
-  relation     String // shared | adaptation
-  reviewStatus String // reviewed | unreviewed
-  a            SyllabusNode @relation("a", fields: [nodeA], references: [id])
-  b            SyllabusNode @relation("b", fields: [nodeB], references: [id])
+  nodeA          String
+  nodeB          String
+  relation       String // shared | adaptation
+  reviewStatus   String // reviewed | unreviewed
+  mappingVersion String    @default("fixture-v1")
+  rationale      String?
+  sourceLocator  String?
+  targetLocator  String?
+  reviewedBy     String?
+  reviewedAt     DateTime?
+  isDemo         Boolean   @default(true)
+  a              SyllabusNode @relation("a", fields: [nodeA], references: [id])
+  b              SyllabusNode @relation("b", fields: [nodeB], references: [id])
 
   @@id([nodeA, nodeB])
 }

@@ -1,4 +1,4 @@
-import type { HomeResponse, OverlapResponse, PreviewResponse, RevisionResponse, SettingsResponse, SyllabusResponse, TaskItem, TestOptions, TestResponse, TestResult, TopicResponse } from "./types";
+import type { HomeResponse, OverlapEvidenceResponse, OverlapGapsResponse, OverlapPlanPreviewResponse, OverlapResponse, PreviewResponse, RevisionResponse, SettingsResponse, SyllabusResponse, TaskItem, TestOptions, TestResponse, TestResult, TopicResponse } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -67,6 +67,9 @@ export const api = {
   review: (b: { item_id: string; event_id: string; remembered: boolean }) =>
     request<{ due_at: string; streak: number }>("POST", `${S}/revision/reviews`, b),
   snoozeRevision: (itemId: string, until: string | null) => request("POST", `${S}/revision/${id(itemId)}/snooze`, { until }),
+
+  previewOverlapPlan: (b: { node_ids: string[]; confirm?: boolean }) =>
+    request<OverlapPlanPreviewResponse>("POST", `${S}/overlap/plan-preview`, b),
 };
 
 export const paths = {
@@ -74,7 +77,20 @@ export const paths = {
   home: `${S}/home`,
   testOptions: `${S}/tests/options`,
   revision: `${S}/revision/due`,
-  overlap: (target?: string) => `${S}/overlap${target ? `?target_exam_id=${id(target)}` : ""}`,
+  overlap: (q?: string | { target_exam_id?: string; source_paper?: string; target_paper?: string; node_id?: string }) => {
+    if (!q) return `${S}/overlap`;
+    if (typeof q === "string") return `${S}/overlap?target_exam_id=${id(q)}`;
+    const params = new URLSearchParams(Object.entries(q).filter(([, v]) => v) as [string, string][]);
+    return `${S}/overlap${params.size ? `?${params}` : ""}`;
+  },
+  overlapEvidence: (q: { node_id: string; target_exam_id?: string; source_paper?: string; target_paper?: string }) => {
+    const params = new URLSearchParams(Object.entries(q).filter(([, v]) => v) as [string, string][]);
+    return `${S}/overlap/evidence?${params}`;
+  },
+  overlapGaps: (q?: { target_exam_id?: string; source_paper?: string; target_paper?: string; node_id?: string }) => {
+    const params = new URLSearchParams(Object.entries(q ?? {}).filter(([, v]) => v) as [string, string][]);
+    return `${S}/overlap/gaps${params.size ? `?${params}` : ""}`;
+  },
   topic: (nodeId: string) => `${S}/topics/${id(nodeId)}`,
   test: (testId: string) => `${S}/tests/${id(testId)}`,
   result: (testId: string) => `${S}/tests/${id(testId)}/result`,
@@ -84,4 +100,4 @@ export const paths = {
   },
 };
 
-export type { HomeResponse, OverlapResponse, RevisionResponse, SettingsResponse, TestOptions, SyllabusResponse, TestResponse, TestResult, TopicResponse };
+export type { HomeResponse, OverlapEvidenceResponse, OverlapGapsResponse, OverlapPlanPreviewResponse, OverlapResponse, RevisionResponse, SettingsResponse, TestOptions, SyllabusResponse, TestResponse, TestResult, TopicResponse };

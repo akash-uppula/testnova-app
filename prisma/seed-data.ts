@@ -423,7 +423,20 @@ export async function seed(db: PrismaClient) {
   });
 
   for (const [nodeA, nodeB, relation, reviewStatus] of EXAM_MAPPINGS) {
-    const data = { relation, reviewStatus };
+    const reviewed = reviewStatus === "reviewed";
+    const data = {
+      relation,
+      reviewStatus,
+      mappingVersion: "fixture-v1",
+      rationale: relation === "shared"
+        ? "Demo fixture: both syllabuses cover this core topic at Prelims level."
+        : "Demo fixture: related concept, but the target exam adds state-specific or extra depth.",
+      sourceLocator: `DEMO-SRC (${nodeA})`,
+      targetLocator: `DEMO-TGT (${nodeB})`,
+      reviewedBy: reviewed ? "Demo reviewer (fixture)" : null,
+      reviewedAt: reviewed ? new Date("2026-12-01T00:00:00.000Z") : null,
+      isDemo: true,
+    };
     await db.examMapping.upsert({ where: { nodeA_nodeB: { nodeA, nodeB } }, create: { nodeA, nodeB, ...data }, update: data });
   }
 }

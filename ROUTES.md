@@ -63,4 +63,7 @@ All routes below require a valid session cookie and scope every query to the sig
 | `GET /api/v1/student/revision/due` | Overdue, due today, upcoming and snoozed topics. |
 | `POST /api/v1/student/revision/reviews` | Saves whether a topic was remembered and sets its next date (safe to repeat). |
 | `POST /api/v1/student/revision/[id]/snooze` | Puts a revision topic off until a time, or brings it back. |
-| `GET /api/v1/student/overlap` | Topic comparison with a second exam. |
+| `GET /api/v1/student/overlap` | Versioned syllabus overlap summary, branch rollups, and personal transfer counts (`target_exam_id`, `source_paper`, `target_paper`, `node_id`). |
+| `GET /api/v1/student/overlap/evidence` | Versioned mapping rationale, locators, reviewer metadata, and verified matching questions for one target topic. |
+| `GET /api/v1/student/overlap/gaps` | Remaining target requirements (unstudied shared, adaptation, target-only, and review-pending topics). |
+| `POST /api/v1/student/overlap/plan-preview` | Previews adding selected gap topics to Today (`confirm: false` writes nothing; `confirm: true` adds planned tasks without changing the primary goal). |
